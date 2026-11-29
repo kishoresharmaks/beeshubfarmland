@@ -23,7 +23,6 @@ import { useStore, Product } from '@/context/StoreContext';
 import {
   formatProductDisplayName,
   getProductSlugUrl,
-  normalizeStoreCategory,
 } from '@/lib/productFormatting';
 
 const SUPPLY_ICON_MAP: Record<string, any> = {
@@ -127,7 +126,6 @@ function HomepageSpotlightCard({ product }: { product: Product }) {
   const [descExpanded, setDescExpanded] = useState(false);
 
   const displayName = formatProductDisplayName(product.name);
-  const categoryLabel = normalizeStoreCategory(product);
   const productUrl = getProductSlugUrl(product);
   const hasCoa = Boolean(product.coaUrl && product.coaUrl.trim());
   const coaViewUrl = product.coaUrl || '';
@@ -208,9 +206,6 @@ function HomepageSpotlightCard({ product }: { product: Product }) {
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F4EAD8] text-[#8F6230] text-xs font-semibold">
               <Building2 className="w-3.5 h-3.5" />
               <span>B2B Supply</span>
-            </span>
-            <span className="px-3 py-1 rounded-full bg-white border border-[#E4E7E1] text-xs font-medium text-[#6B756B]">
-              {categoryLabel}
             </span>
           </div>
 
