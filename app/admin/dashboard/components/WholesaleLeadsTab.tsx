@@ -7,28 +7,30 @@ import {
   RefreshCw,
   Phone,
   MessageCircle,
-  Building2,
   Calendar,
   MapPin,
   FileText,
-  DollarSign,
   CheckCircle2,
-  Clock,
   ChevronLeft,
   ChevronRight,
   Trash2,
   Edit3,
   X,
-  AlertCircle,
-  ExternalLink,
   Eye,
   Tag,
   Gift,
   Package,
   User,
   Mail,
-  Send,
   Check,
+  Building2,
+  ArrowRight,
+  SlidersHorizontal,
+  TrendingUp,
+  IndianRupee,
+  Clock,
+  AlertCircle,
+  ChevronDown,
 } from 'lucide-react';
 
 export type EnquiryCategory = 'WHOLESALE' | 'PRIVATE_LABEL' | 'GIFT_HAMPER' | 'GENERAL';
@@ -75,6 +77,257 @@ interface WholesaleLeadsTabProps {
   onLeadsUpdated?: () => void;
 }
 
+// ─── Status helpers ────────────────────────────────────────────────────────────
+const STATUS_META: Record<string, { label: string; pill: string; dot: string }> = {
+  NEW: {
+    label: 'New Lead',
+    pill: 'bg-amber-50 text-amber-700 border border-amber-200',
+    dot: 'bg-amber-500',
+  },
+  CONTACTED: {
+    label: 'Contacted',
+    pill: 'bg-blue-50 text-blue-700 border border-blue-200',
+    dot: 'bg-blue-500',
+  },
+  QUOTED: {
+    label: 'Quoted',
+    pill: 'bg-purple-50 text-purple-700 border border-purple-200',
+    dot: 'bg-purple-500',
+  },
+  CONVERTED: {
+    label: 'Converted',
+    pill: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+    dot: 'bg-emerald-500',
+  },
+  REJECTED: {
+    label: 'Rejected',
+    pill: 'bg-rose-50 text-rose-700 border border-rose-200',
+    dot: 'bg-rose-500',
+  },
+};
+
+const CATEGORY_META: Record<string, { label: string; color: string; bg: string }> = {
+  WHOLESALE: { label: 'Bulk Wholesale', color: 'text-amber-700', bg: 'bg-amber-50 border-amber-200' },
+  PRIVATE_LABEL: { label: 'Private Label', color: 'text-indigo-700', bg: 'bg-indigo-50 border-indigo-200' },
+  GIFT_HAMPER: { label: 'Gift Hamper', color: 'text-rose-700', bg: 'bg-rose-50 border-rose-200' },
+  GENERAL: { label: 'General Enquiry', color: 'text-emerald-700', bg: 'bg-emerald-50 border-emerald-200' },
+};
+
+function getStatusSelect(status: string) {
+  switch (status) {
+    case 'NEW': return 'bg-amber-50 text-amber-700 border-amber-300';
+    case 'CONTACTED': return 'bg-blue-50 text-blue-700 border-blue-300';
+    case 'QUOTED': return 'bg-purple-50 text-purple-700 border-purple-300';
+    case 'CONVERTED': return 'bg-emerald-50 text-emerald-700 border-emerald-300';
+    case 'REJECTED': return 'bg-rose-50 text-rose-700 border-rose-300';
+    default: return 'bg-slate-50 text-slate-700 border-slate-300';
+  }
+}
+
+function buildWhatsAppLink(lead: WholesaleLead) {
+  const cleanPhone = lead.phone.replace(/\D/g, '');
+  let text = '';
+  if (lead.enquiryCategory === 'PRIVATE_LABEL') {
+    text = `Hello ${lead.contactPerson},\n\nThis is BeesHub Farmland Commercial Desk regarding your Private Label inquiry for ${lead.companyName}.\nWe reviewed your packaging requirements for ${lead.items.map((i) => `${i.productName} (${i.quantity} ${i.unit})`).join(', ')}.\n\nCould we connect on your custom jar and bottling specifications?`;
+  } else if (lead.enquiryCategory === 'GIFT_HAMPER') {
+    text = `Hello ${lead.contactPerson},\n\nThis is BeesHub Farmland Gifting Desk regarding your event gift hamper inquiry for ${lead.companyName}.\nWe received your request for ${lead.items.map((i) => `${i.productName} (${i.quantity} ${i.unit})`).join(', ')}.\n\nCould we discuss the event schedule and personalized chest engraving?`;
+  } else if (lead.enquiryCategory === 'GENERAL') {
+    const itemsText = lead.items
+      .map((i) => `${i.productName}${i.variantName ? ` (${i.variantName})` : ''} × ${i.quantity}`)
+      .join(', ');
+    text = `Hello ${lead.contactPerson},\n\nThank you for reaching out to BeesHub Farmland. We received your enquiry for ${itemsText || 'our products'}${lead.notes ? ` ("${lead.notes}")` : ''}.\n\nHow can we best assist you today?`;
+  } else {
+    text = `Hello ${lead.contactPerson},\n\nThis is BeesHub Farmland Trade Desk regarding your bulk wholesale inquiry for ${lead.companyName}.\nWe have reviewed your request for ${lead.items.map((i) => `${i.productName} (${i.quantity} ${i.unit})`).join(', ')}.\n\nCould we discuss batch COA details, delivery timeline, and commercial pricing?`;
+  }
+  return `https://wa.me/91${cleanPhone.slice(-10)}?text=${encodeURIComponent(text)}`;
+}
+
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleString('en-IN', {
+    day: '2-digit', month: 'short', year: 'numeric',
+    hour: '2-digit', minute: '2-digit',
+  });
+}
+
+function timeAgo(iso: string) {
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
+}
+
+// ─── Enquiry Card ──────────────────────────────────────────────────────────────
+function EnquiryCard({
+  lead,
+  onView,
+  onEdit,
+  onStatusChange,
+  onDelete,
+}: {
+  lead: WholesaleLead;
+  onView: () => void;
+  onEdit: () => void;
+  onStatusChange: (id: string, status: string) => void;
+  onDelete: (id: string) => void;
+}) {
+  const st = STATUS_META[lead.status] || STATUS_META.NEW;
+  const cat = CATEGORY_META[lead.enquiryCategory] || CATEGORY_META.WHOLESALE;
+  const waLink = buildWhatsAppLink(lead);
+
+  return (
+    <div className="bg-white rounded-2xl border border-[#E8EDF2] hover:border-[#163B5C]/20 hover:shadow-md transition-all duration-200 overflow-hidden group">
+      {/* Top bar: category color accent */}
+      <div className={`h-1 ${lead.enquiryCategory === 'WHOLESALE' ? 'bg-amber-400' : lead.enquiryCategory === 'PRIVATE_LABEL' ? 'bg-indigo-400' : lead.enquiryCategory === 'GIFT_HAMPER' ? 'bg-rose-400' : 'bg-emerald-400'}`} />
+
+      <div className="p-4 space-y-3">
+        {/* Row 1: Category + Status + Time */}
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${cat.bg} ${cat.color}`}>
+              {lead.enquiryCategory === 'WHOLESALE' && <Package className="w-3 h-3" />}
+              {lead.enquiryCategory === 'PRIVATE_LABEL' && <Tag className="w-3 h-3" />}
+              {lead.enquiryCategory === 'GIFT_HAMPER' && <Gift className="w-3 h-3" />}
+              {lead.enquiryCategory === 'GENERAL' && <MessageCircle className="w-3 h-3" />}
+              {cat.label}
+            </span>
+            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${st.pill}`}>
+              <span className={`w-1.5 h-1.5 rounded-full ${st.dot}`} />
+              {st.label}
+            </span>
+          </div>
+          <span className="text-[10px] text-[#64748B] flex items-center gap-1 shrink-0">
+            <Clock className="w-3 h-3" />
+            {timeAgo(lead.createdAt)}
+          </span>
+        </div>
+
+        {/* Row 2: Company + Contact */}
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-xl bg-[#163B5C]/8 flex items-center justify-center shrink-0 font-black text-[#163B5C] text-sm">
+            {lead.companyName.charAt(0).toUpperCase()}
+          </div>
+          <div className="min-w-0 flex-1">
+            <h3 className="font-heading font-extrabold text-[#163B5C] text-sm leading-tight truncate">
+              {lead.companyName}
+            </h3>
+            <div className="flex items-center gap-1 mt-0.5">
+              <User className="w-3 h-3 text-[#64748B]" />
+              <span className="text-[11px] text-[#64748B] truncate">{lead.contactPerson}</span>
+            </div>
+            <div className="flex items-center gap-1 mt-0.5">
+              <MapPin className="w-3 h-3 text-[#ED3500]" />
+              <span className="text-[11px] text-[#64748B]">{lead.city} - {lead.pincode}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Row 3: Products requested */}
+        <div className="bg-[#FFFCFB] rounded-xl p-2.5 border border-[#E8EDF2]">
+          <div className="text-[10px] uppercase font-bold text-[#64748B] tracking-wider mb-1.5">
+            Requested Items
+          </div>
+          <div className="space-y-1">
+            {lead.items.slice(0, 2).map((item, idx) => (
+              <div key={idx} className="flex items-center justify-between gap-2">
+                <span className="text-xs text-[#163B5C] font-semibold truncate">
+                  {item.productName}
+                  {item.variantName && (
+                    <span className="text-[#64748B] font-normal ml-1">({item.variantName})</span>
+                  )}
+                </span>
+                <span className="text-[10px] font-black text-[#ED3500] shrink-0 bg-[#ED3500]/8 px-1.5 py-0.5 rounded-md">
+                  {item.quantity} {item.unit}
+                </span>
+              </div>
+            ))}
+            {lead.items.length > 2 && (
+              <div className="text-[10px] text-[#64748B] font-semibold">
+                +{lead.items.length - 2} more items
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Row 4: Notes snippet */}
+        {lead.notes && (
+          <p className="text-[11px] text-[#64748B] italic line-clamp-1 leading-relaxed">
+            &ldquo;{lead.notes}&rdquo;
+          </p>
+        )}
+
+        {/* Row 5: Quote amount if set */}
+        {lead.quotedAmount ? (
+          <div className="flex items-center gap-1.5 text-emerald-700 font-extrabold text-xs bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-1.5">
+            <IndianRupee className="w-3.5 h-3.5" />
+            <span>Quoted: ₹{lead.quotedAmount.toLocaleString('en-IN')}</span>
+          </div>
+        ) : null}
+
+        {/* Admin notes snippet */}
+        {lead.adminNotes && (
+          <div className="text-[10px] text-slate-500 bg-slate-50 rounded-xl px-2.5 py-1.5 border border-slate-100 line-clamp-1">
+            📋 {lead.adminNotes}
+          </div>
+        )}
+
+        {/* Row 6: Actions */}
+        <div className="flex items-center gap-1.5 pt-1 border-t border-[#E8EDF2]">
+          {/* Status inline select */}
+          <select
+            value={lead.status}
+            onChange={(e) => onStatusChange(lead._id, e.target.value)}
+            onClick={(e) => e.stopPropagation()}
+            className={`flex-1 px-2 py-1.5 rounded-lg text-[10px] font-bold border focus:outline-none cursor-pointer ${getStatusSelect(lead.status)}`}
+          >
+            <option value="NEW">New Lead</option>
+            <option value="CONTACTED">Contacted</option>
+            <option value="QUOTED">Quoted</option>
+            <option value="CONVERTED">Converted</option>
+            <option value="REJECTED">Rejected</option>
+          </select>
+
+          <button
+            onClick={onView}
+            className="p-2 rounded-lg bg-[#163B5C]/8 text-[#163B5C] hover:bg-[#163B5C] hover:text-white transition-colors"
+            title="View Full Details"
+          >
+            <Eye className="w-3.5 h-3.5" />
+          </button>
+
+          <a
+            href={`tel:${lead.phone.replace(/\D/g, '')}`}
+            className="p-2 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-500 hover:text-white transition-colors"
+            title="Call Now"
+          >
+            <Phone className="w-3.5 h-3.5" />
+          </a>
+
+          <a
+            href={waLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="p-2 rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-500 hover:text-white transition-colors"
+            title="WhatsApp"
+          >
+            <MessageCircle className="w-3.5 h-3.5" />
+          </a>
+
+          <button
+            onClick={() => onDelete(lead._id)}
+            className="p-2 rounded-lg bg-rose-50 text-rose-500 hover:bg-rose-500 hover:text-white transition-colors"
+            title="Delete"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Main Component ────────────────────────────────────────────────────────────
 export default function WholesaleLeadsTab({ onLeadsUpdated }: WholesaleLeadsTabProps) {
   const [leads, setLeads] = useState<WholesaleLead[]>([]);
   const [loading, setLoading] = useState(true);
@@ -84,16 +337,13 @@ export default function WholesaleLeadsTab({ onLeadsUpdated }: WholesaleLeadsTabP
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalLeads, setTotalLeads] = useState(0);
+  const [showStatusFilter, setShowStatusFilter] = useState(false);
 
   const [categoryCounts, setCategoryCounts] = useState<CategoryCounts>({
-    ALL: 0,
-    PRIVATE_LABEL: 0,
-    GIFT_HAMPER: 0,
-    WHOLESALE: 0,
-    GENERAL: 0,
+    ALL: 0, PRIVATE_LABEL: 0, GIFT_HAMPER: 0, WHOLESALE: 0, GENERAL: 0,
   });
 
-  // Modal 1: Complete Details Popup Modal (The requested full detail view)
+  // Modal 1: Full Detail
   const [inspectingLead, setInspectingLead] = useState<WholesaleLead | null>(null);
   const [detailNotes, setDetailNotes] = useState('');
   const [detailQuotedAmount, setDetailQuotedAmount] = useState<string | number>('');
@@ -101,7 +351,7 @@ export default function WholesaleLeadsTab({ onLeadsUpdated }: WholesaleLeadsTabP
   const [detailCategory, setDetailCategory] = useState<EnquiryCategory>('WHOLESALE');
   const [savingDetails, setSavingDetails] = useState(false);
 
-  // Modal 2: Quick Edit Quote & Notes
+  // Modal 2: Quick Edit
   const [editingLead, setEditingLead] = useState<WholesaleLead | null>(null);
   const [editNotes, setEditNotes] = useState('');
   const [editQuotedAmount, setEditQuotedAmount] = useState<string | number>('');
@@ -123,21 +373,17 @@ export default function WholesaleLeadsTab({ onLeadsUpdated }: WholesaleLeadsTabP
         setLeads(data.data);
         setTotalPages(data.totalPages || 1);
         setTotalLeads(data.total || 0);
-        if (data.categoryCounts) {
-          setCategoryCounts(data.categoryCounts);
-        }
+        if (data.categoryCounts) setCategoryCounts(data.categoryCounts);
         if (onLeadsUpdated) onLeadsUpdated();
       }
     } catch (err) {
-      console.error('Failed to load enquiries and wholesale leads:', err);
+      console.error('Failed to load enquiries:', err);
     } finally {
       setLoading(false);
     }
   };
 
-  useEffect(() => {
-    fetchLeads();
-  }, [categoryFilter, statusFilter, page]);
+  useEffect(() => { fetchLeads(); }, [categoryFilter, statusFilter, page]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -154,38 +400,29 @@ export default function WholesaleLeadsTab({ onLeadsUpdated }: WholesaleLeadsTabP
       });
       const data = await res.json();
       if (data.success) {
-        setLeads((prev) =>
-          prev.map((lead) => (lead._id === id ? { ...lead, status: newStatus as any } : lead))
-        );
-        if (inspectingLead && inspectingLead._id === id) {
-          setInspectingLead((prev) => (prev ? { ...prev, status: newStatus as any } : null));
+        setLeads((prev) => prev.map((l) => l._id === id ? { ...l, status: newStatus as any } : l));
+        if (inspectingLead?._id === id) {
+          setInspectingLead((prev) => prev ? { ...prev, status: newStatus as any } : null);
           setDetailStatus(newStatus);
         }
         if (onLeadsUpdated) onLeadsUpdated();
       }
-    } catch (err) {
-      console.error('Failed to update lead status:', err);
-    }
+    } catch (err) { console.error(err); }
   };
 
   const handleDeleteLead = async (id: string) => {
-    if (!confirm('Are you sure you want to permanently remove this enquiry?')) return;
+    if (!confirm('Permanently remove this enquiry?')) return;
     try {
       const res = await fetch(`/api/admin/wholesale/${id}`, { method: 'DELETE' });
       const data = await res.json();
       if (data.success) {
-        setLeads((prev) => prev.filter((lead) => lead._id !== id));
-        if (inspectingLead && inspectingLead._id === id) {
-          setInspectingLead(null);
-        }
+        setLeads((prev) => prev.filter((l) => l._id !== id));
+        if (inspectingLead?._id === id) setInspectingLead(null);
         if (onLeadsUpdated) onLeadsUpdated();
       }
-    } catch (err) {
-      console.error('Failed to delete lead:', err);
-    }
+    } catch (err) { console.error(err); }
   };
 
-  // Open Full Detail Popup
   const handleOpenDetails = (lead: WholesaleLead) => {
     setInspectingLead(lead);
     setDetailNotes(lead.adminNotes || '');
@@ -194,7 +431,6 @@ export default function WholesaleLeadsTab({ onLeadsUpdated }: WholesaleLeadsTabP
     setDetailCategory(lead.enquiryCategory || 'WHOLESALE');
   };
 
-  // Save changes from Full Detail Popup
   const handleSaveDetails = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inspectingLead) return;
@@ -213,20 +449,14 @@ export default function WholesaleLeadsTab({ onLeadsUpdated }: WholesaleLeadsTabP
       const data = await res.json();
       if (data.success) {
         const updated = data.data;
-        setLeads((prev) =>
-          prev.map((l) => (l._id === inspectingLead._id ? { ...l, ...updated } : l))
-        );
+        setLeads((prev) => prev.map((l) => l._id === inspectingLead._id ? { ...l, ...updated } : l));
         setInspectingLead({ ...inspectingLead, ...updated });
-        fetchLeads(); // refresh counts
+        fetchLeads();
       }
-    } catch (err) {
-      console.error('Failed to update enquiry details:', err);
-    } finally {
-      setSavingDetails(false);
-    }
+    } catch (err) { console.error(err); }
+    finally { setSavingDetails(false); }
   };
 
-  // Quick Edit
   const handleOpenEdit = (lead: WholesaleLead) => {
     setEditingLead(lead);
     setEditNotes(lead.adminNotes || '');
@@ -248,528 +478,264 @@ export default function WholesaleLeadsTab({ onLeadsUpdated }: WholesaleLeadsTabP
       });
       const data = await res.json();
       if (data.success) {
-        setLeads((prev) =>
-          prev.map((l) =>
-            l._id === editingLead._id
-              ? {
-                  ...l,
-                  adminNotes: editNotes.trim(),
-                  quotedAmount: editQuotedAmount ? Number(editQuotedAmount) : 0,
-                }
-              : l
-          )
-        );
+        setLeads((prev) => prev.map((l) => l._id === editingLead._id
+          ? { ...l, adminNotes: editNotes.trim(), quotedAmount: editQuotedAmount ? Number(editQuotedAmount) : 0 }
+          : l
+        ));
         setEditingLead(null);
       }
-    } catch (err) {
-      console.error('Failed to save lead updates:', err);
-    } finally {
-      setSavingEdit(false);
-    }
+    } catch (err) { console.error(err); }
+    finally { setSavingEdit(false); }
   };
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'NEW':
-        return 'bg-amber-500/10 text-amber-700 border-amber-300 font-bold';
-      case 'CONTACTED':
-        return 'bg-blue-500/10 text-blue-700 border-blue-300';
-      case 'QUOTED':
-        return 'bg-purple-500/10 text-purple-700 border-purple-300';
-      case 'CONVERTED':
-        return 'bg-emerald-500/10 text-emerald-700 border-emerald-300 font-bold';
-      case 'REJECTED':
-        return 'bg-rose-500/10 text-rose-700 border-rose-300';
-      default:
-        return 'bg-slate-500/10 text-slate-700 border-slate-300';
-    }
+  // ─── Category tab definitions ────────────────────────────────────────────────
+  const TABS = [
+    { id: 'ALL', label: 'All', count: categoryCounts.ALL, icon: Briefcase },
+    { id: 'WHOLESALE', label: 'Wholesale', count: categoryCounts.WHOLESALE, icon: Package },
+    { id: 'PRIVATE_LABEL', label: 'Private Label', count: categoryCounts.PRIVATE_LABEL, icon: Tag },
+    { id: 'GIFT_HAMPER', label: 'Gift Hampers', count: categoryCounts.GIFT_HAMPER, icon: Gift },
+    { id: 'GENERAL', label: 'General', count: categoryCounts.GENERAL, icon: MessageCircle },
+  ];
+
+  const STATUS_PILLS = ['ALL', 'NEW', 'CONTACTED', 'QUOTED', 'CONVERTED', 'REJECTED'];
+  const STATUS_PILL_LABEL: Record<string, string> = {
+    ALL: 'All', NEW: 'New', CONTACTED: 'Contacted', QUOTED: 'Quoted',
+    CONVERTED: 'Converted', REJECTED: 'Rejected',
   };
 
-  const getCategoryBadge = (category: EnquiryCategory) => {
-    switch (category) {
-      case 'PRIVATE_LABEL':
-        return {
-          label: 'Private Label',
-          icon: Tag,
-          className: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-        };
-      case 'GIFT_HAMPER':
-        return {
-          label: 'Gift Hamper',
-          icon: Gift,
-          className: 'bg-rose-50 text-rose-700 border-rose-200',
-        };
-      case 'GENERAL':
-        return {
-          label: 'General Enquiry',
-          icon: MessageCircle,
-          className: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-        };
-      case 'WHOLESALE':
-      default:
-        return {
-          label: 'Bulk Wholesale',
-          icon: Package,
-          className: 'bg-amber-50 text-amber-700 border-amber-200',
-        };
-    }
-  };
-
-  const buildWhatsAppLink = (lead: WholesaleLead) => {
-    const cleanPhone = lead.phone.replace(/\D/g, '');
-    let text = '';
-    if (lead.enquiryCategory === 'PRIVATE_LABEL') {
-      text = `Hello ${lead.contactPerson},\n\nThis is BeesHub Farmland Commercial Desk regarding your Private Label inquiry for ${lead.companyName}.\nWe reviewed your packaging requirements for ${lead.items.map((i) => `${i.productName} (${i.quantity} ${i.unit})`).join(', ')}.\n\nCould we connect on your custom jar and bottling specifications?`;
-    } else if (lead.enquiryCategory === 'GIFT_HAMPER') {
-      text = `Hello ${lead.contactPerson},\n\nThis is BeesHub Farmland Gifting Desk regarding your event gift hamper inquiry for ${lead.companyName}.\nWe received your request for ${lead.items.map((i) => `${i.productName} (${i.quantity} ${i.unit})`).join(', ')}.\n\nCould we discuss the event schedule and personalized chest engraving?`;
-    } else if (lead.enquiryCategory === 'GENERAL') {
-      const itemsText = lead.items
-        .map((i) => `${i.productName}${i.variantName ? ` (${i.variantName})` : ''} × ${i.quantity}`)
-        .join(', ');
-      text = `Hello ${lead.contactPerson},\n\nThank you for reaching out to BeesHub Farmland. We received your enquiry for ${itemsText || 'our products'}${lead.notes ? ` ("${lead.notes}")` : ''}.\n\nHow can we best assist you today?`;
-    } else {
-      text = `Hello ${lead.contactPerson},\n\nThis is BeesHub Farmland Trade Desk regarding your bulk wholesale inquiry for ${lead.companyName}.\nWe have reviewed your request for ${lead.items.map((i) => `${i.productName} (${i.quantity} ${i.unit})`).join(', ')}.\n\nCould we discuss batch COA details, delivery timeline, and commercial pricing?`;
-    }
-    return `https://wa.me/91${cleanPhone.slice(-10)}?text=${encodeURIComponent(text)}`;
-  };
+  // ─── Stats strip ─────────────────────────────────────────────────────────────
+  const newCount = leads.filter((l) => l.status === 'NEW').length;
+  const convertedCount = leads.filter((l) => l.status === 'CONVERTED').length;
 
   return (
-    <div className="space-y-6">
-      {/* Header & Controls Bar */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white p-5 rounded-3xl border border-[#E8EDF2] shadow-xs">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl bg-amber-500/10 text-amber-600 flex items-center justify-center font-bold">
-              <Briefcase className="w-5 h-5" />
+    <div className="space-y-5">
+      {/* ══════════════════════════════════════════════════════════════════
+          HEADER
+      ══════════════════════════════════════════════════════════════════ */}
+      <div className="bg-gradient-to-br from-[#163B5C] to-[#1e4f7a] rounded-3xl p-5 text-white">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center">
+              <Briefcase className="w-5 h-5 text-amber-300" />
             </div>
             <div>
-              <h2 className="text-xl font-extrabold text-[#163B5C]">Enquiries & Leads Management</h2>
-              <p className="text-xs text-[#64748B]">
-                Track, inspect, and quote Wholesale, Private Label, Gift Hampers, and General customer enquiries
+              <h2 className="font-heading font-extrabold text-lg leading-tight">Enquiries & Leads</h2>
+              <p className="text-xs text-blue-200 mt-0.5">
+                {categoryCounts.ALL} total · {newCount} new · {convertedCount} converted
               </p>
             </div>
           </div>
-        </div>
 
-        {/* Search & Refresh */}
-        <div className="flex items-center gap-2.5 w-full sm:w-auto">
-          <form onSubmit={handleSearchSubmit} className="relative flex-1 sm:w-72">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B]" />
+          {/* Search */}
+          <form onSubmit={handleSearchSubmit} className="relative w-full sm:w-72">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-blue-300" />
             <input
               type="text"
-              placeholder="Search company, buyer, phone, city..."
+              placeholder="Search company, buyer, phone, city…"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 bg-[#FFFCFB] border border-[#E8EDF2] rounded-xl text-xs text-[#163B5C] focus:outline-none focus:border-[#ED3500]"
+              className="w-full pl-9 pr-3 py-2 bg-white/10 border border-white/20 rounded-xl text-xs text-white placeholder:text-blue-300 focus:outline-none focus:border-amber-300"
             />
           </form>
+
           <button
-            onClick={() => {
-              setPage(1);
-              fetchLeads();
-            }}
-            className="p-2.5 rounded-xl border border-[#E8EDF2] text-[#163B5C] hover:bg-[#FFFCFB] transition-colors"
-            title="Refresh Leads"
+            onClick={() => { setPage(1); fetchLeads(); }}
+            className="p-2.5 rounded-xl bg-white/10 border border-white/20 hover:bg-white/20 transition-colors shrink-0"
+            title="Refresh"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
         </div>
       </div>
 
-      {/* TOP: Category Tabs (Primary Filter) */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-        {[
-          { id: 'ALL', label: 'All Enquiries', count: categoryCounts.ALL, icon: Briefcase },
-          { id: 'PRIVATE_LABEL', label: 'Private Label', count: categoryCounts.PRIVATE_LABEL, icon: Tag },
-          { id: 'GIFT_HAMPER', label: 'Gift Hampers', count: categoryCounts.GIFT_HAMPER, icon: Gift },
-          { id: 'WHOLESALE', label: 'Bulk Wholesale', count: categoryCounts.WHOLESALE, icon: Package },
-          { id: 'GENERAL', label: 'General Enquiry', count: categoryCounts.GENERAL, icon: MessageCircle },
-        ].map((tab) => {
-          const Icon = tab.icon;
-          const isActive = categoryFilter === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => {
-                setCategoryFilter(tab.id as any);
-                setPage(1);
-              }}
-              className={`p-3 rounded-2xl border text-left transition-all flex items-center justify-between ${
-                isActive
-                  ? 'bg-[#163B5C] text-white border-[#163B5C] shadow-md shadow-[#163B5C]/15 ring-2 ring-[#163B5C]/20'
-                  : 'bg-white border-[#E8EDF2] text-[#64748B] hover:border-slate-300'
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                <Icon className={`w-4 h-4 ${isActive ? 'text-amber-300' : 'text-slate-400'}`} />
-                <span className="font-heading font-bold text-xs truncate">{tab.label}</span>
-              </div>
-              <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 ${
-                  isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-[#163B5C]'
+      {/* ══════════════════════════════════════════════════════════════════
+          CATEGORY TAB BAR
+      ══════════════════════════════════════════════════════════════════ */}
+      <div className="bg-white rounded-2xl border border-[#E8EDF2] p-1.5">
+        <div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
+          {TABS.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = categoryFilter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => { setCategoryFilter(tab.id as any); setPage(1); }}
+                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+                  isActive
+                    ? 'bg-[#163B5C] text-white shadow-sm'
+                    : 'text-[#64748B] hover:text-[#163B5C] hover:bg-slate-50'
                 }`}
               >
-                {tab.count}
-              </span>
+                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-amber-300' : ''}`} />
+                <span>{tab.label}</span>
+                <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
+                  isActive ? 'bg-white/20' : 'bg-slate-100'
+                }`}>
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
+
+          {/* Status filter toggle */}
+          <div className="ml-auto relative shrink-0">
+            <button
+              onClick={() => setShowStatusFilter((v) => !v)}
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all border ${
+                statusFilter !== 'ALL'
+                  ? 'bg-[#ED3500] text-white border-[#ED3500]'
+                  : 'text-[#64748B] border-[#E8EDF2] hover:bg-slate-50'
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>{statusFilter === 'ALL' ? 'Filter' : STATUS_PILL_LABEL[statusFilter]}</span>
+              <ChevronDown className={`w-3 h-3 transition-transform ${showStatusFilter ? 'rotate-180' : ''}`} />
             </button>
-          );
-        })}
+            {showStatusFilter && (
+              <div className="absolute right-0 top-full mt-1 bg-white border border-[#E8EDF2] rounded-2xl shadow-xl p-2 z-10 min-w-[150px] space-y-1">
+                {STATUS_PILLS.map((st) => (
+                  <button
+                    key={st}
+                    onClick={() => { setStatusFilter(st); setPage(1); setShowStatusFilter(false); }}
+                    className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-left transition-colors ${
+                      statusFilter === st ? 'bg-[#163B5C] text-white' : 'text-[#64748B] hover:bg-slate-50'
+                    }`}
+                  >
+                    {st !== 'ALL' && (
+                      <span className={`w-2 h-2 rounded-full ${STATUS_META[st]?.dot || 'bg-slate-300'}`} />
+                    )}
+                    {STATUS_PILL_LABEL[st]}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
       </div>
 
-      {/* Secondary Status Filter Pills */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none text-xs">
-        <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider mr-1">
-          Status:
-        </span>
-        {['ALL', 'NEW', 'CONTACTED', 'QUOTED', 'CONVERTED', 'REJECTED'].map((st) => (
-          <button
-            key={st}
-            onClick={() => {
-              setStatusFilter(st);
-              setPage(1);
-            }}
-            className={`px-3 py-1.5 rounded-full font-bold whitespace-nowrap transition-all ${
-              statusFilter === st
-                ? 'bg-[#ED3500] text-white shadow-xs'
-                : 'bg-white border border-[#E8EDF2] text-[#64748B] hover:text-[#163B5C]'
-            }`}
-          >
-            {st === 'ALL' ? 'All Statuses' : st}
-          </button>
-        ))}
-      </div>
-
-      {/* Leads Table Card */}
-      <div className="bg-white rounded-3xl border border-[#E8EDF2] shadow-xs overflow-hidden">
-        {loading ? (
-          <div className="p-12 text-center space-y-3">
-            <RefreshCw className="w-8 h-8 text-[#ED3500] animate-spin mx-auto" />
-            <p className="text-xs text-[#64748B] font-semibold">Loading enquiries and leads...</p>
+      {/* ══════════════════════════════════════════════════════════════════
+          LEADS GRID
+      ══════════════════════════════════════════════════════════════════ */}
+      {loading ? (
+        <div className="bg-white rounded-3xl border border-[#E8EDF2] p-16 text-center space-y-3">
+          <RefreshCw className="w-8 h-8 text-[#ED3500] animate-spin mx-auto" />
+          <p className="text-xs text-[#64748B] font-semibold">Loading enquiries…</p>
+        </div>
+      ) : leads.length === 0 ? (
+        <div className="bg-white rounded-3xl border border-[#E8EDF2] p-16 text-center space-y-3">
+          <div className="w-16 h-16 rounded-3xl bg-slate-100 flex items-center justify-center mx-auto">
+            <Briefcase className="w-7 h-7 text-slate-400" />
           </div>
-        ) : leads.length === 0 ? (
-          <div className="p-12 text-center space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
-              <Briefcase className="w-6 h-6" />
-            </div>
-            <h4 className="font-extrabold text-sm text-[#163B5C]">No enquiries found in this category</h4>
-            <p className="text-xs text-[#64748B] max-w-sm mx-auto">
-              {statusFilter !== 'ALL' || categoryFilter !== 'ALL'
-                ? 'Try resetting the category or status filter to see other enquiries.'
-                : 'Customer enquiries and quotation requests submitted from the storefront will appear here.'}
-            </p>
+          <h3 className="font-heading font-bold text-[#163B5C]">No enquiries found</h3>
+          <p className="text-xs text-[#64748B]">
+            {searchQuery
+              ? 'Try a different search query or clear your filters.'
+              : 'No leads match the selected filters.'}
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {leads.map((lead) => (
+            <EnquiryCard
+              key={lead._id}
+              lead={lead}
+              onView={() => handleOpenDetails(lead)}
+              onEdit={() => handleOpenEdit(lead)}
+              onStatusChange={handleStatusChange}
+              onDelete={handleDeleteLead}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="bg-white rounded-2xl border border-[#E8EDF2] px-4 py-3 flex items-center justify-between text-xs text-[#64748B]">
+          <span>
+            Page <strong className="text-[#163B5C]">{page}</strong> of <strong className="text-[#163B5C]">{totalPages}</strong>
+            &nbsp;· {totalLeads} total
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              disabled={page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="p-2 rounded-xl border border-[#E8EDF2] disabled:opacity-40 hover:bg-[#FFFCFB] transition-colors"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              disabled={page >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="p-2 rounded-xl border border-[#E8EDF2] disabled:opacity-40 hover:bg-[#FFFCFB] transition-colors"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
           </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="border-b border-[#E8EDF2] bg-[#FFFCFB] text-[#64748B] font-extrabold uppercase text-[10px] tracking-wider">
-                  <th className="py-3.5 px-4">Category</th>
-                  <th className="py-3.5 px-4">Date & Time</th>
-                  <th className="py-3.5 px-4">Company & Buyer</th>
-                  <th className="py-3.5 px-4">Location & GST</th>
-                  <th className="py-3.5 px-4">Requirements</th>
-                  <th className="py-3.5 px-4">Status</th>
-                  <th className="py-3.5 px-4">Quote / Notes</th>
-                  <th className="py-3.5 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E8EDF2]">
-                {leads.map((lead) => {
-                  const categoryMeta = getCategoryBadge(lead.enquiryCategory || 'WHOLESALE');
-                  const CategoryIcon = categoryMeta.icon;
-                  const cleanPhone = lead.phone.replace(/\D/g, '');
-                  const whatsappLink = buildWhatsAppLink(lead);
+        </div>
+      )}
 
-                  return (
-                    <tr
-                      key={lead._id}
-                      className="hover:bg-[#FFFCFB] transition-colors cursor-pointer group"
-                      onClick={() => handleOpenDetails(lead)}
-                    >
-                      {/* Category Badge */}
-                      <td className="py-3.5 px-4 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                        <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border ${categoryMeta.className}`}
-                        >
-                          <CategoryIcon className="w-3.5 h-3.5" />
-                          <span>{categoryMeta.label}</span>
-                        </span>
-                      </td>
-
-                      {/* Date */}
-                      <td className="py-3.5 px-4 whitespace-nowrap text-[#64748B]">
-                        <div className="flex items-center gap-1.5 font-medium">
-                          <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                          <span>
-                            {new Date(lead.createdAt).toLocaleDateString('en-IN', {
-                              day: '2-digit',
-                              month: 'short',
-                              year: 'numeric',
-                            })}
-                          </span>
-                        </div>
-                        <span className="text-[10px] text-slate-400 block ml-5">
-                          {new Date(lead.createdAt).toLocaleTimeString('en-IN', {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}
-                        </span>
-                      </td>
-
-                      {/* Company & Contact */}
-                      <td className="py-3.5 px-4" onClick={(e) => e.stopPropagation()}>
-                        <div className="font-extrabold text-[#163B5C] text-sm group-hover:text-[#ED3500] transition-colors">
-                          {lead.companyName}
-                        </div>
-                        <div className="text-xs text-[#64748B] flex items-center gap-1 mt-0.5">
-                          <User className="w-3 h-3 text-slate-400" />
-                          <span>{lead.contactPerson}</span>
-                        </div>
-                        <div className="flex items-center gap-2 mt-1">
-                          <a
-                            href={`tel:${cleanPhone}`}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-[#163B5C] text-[10px] font-bold transition-colors"
-                            title="Call contact"
-                          >
-                            <Phone className="w-3 h-3 text-slate-500" />
-                            <span>{lead.phone}</span>
-                          </a>
-                          <a
-                            href={whatsappLink}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-bold transition-colors"
-                            title="Chat on WhatsApp with customized template"
-                          >
-                            <MessageCircle className="w-3 h-3 text-emerald-600" />
-                            <span>WhatsApp</span>
-                          </a>
-                        </div>
-                      </td>
-
-                      {/* Location & GST */}
-                      <td className="py-3.5 px-4 text-[#64748B]">
-                        <div className="flex items-center gap-1 font-semibold text-[#163B5C]">
-                          <MapPin className="w-3 h-3 text-[#ED3500]" />
-                          <span>
-                            {lead.city} ({lead.pincode})
-                          </span>
-                        </div>
-                        {lead.gstin ? (
-                          <span className="text-[10px] font-mono text-blue-600 block mt-0.5 font-bold">
-                            GST: {lead.gstin}
-                          </span>
-                        ) : (
-                          <span className="text-[10px] text-slate-400 block mt-0.5">No GST</span>
-                        )}
-                        {lead.email && (
-                          <span className="text-[10px] text-slate-400 block truncate max-w-[140px]">
-                            {lead.email}
-                          </span>
-                        )}
-                      </td>
-
-                      {/* Items */}
-                      <td className="py-3.5 px-4">
-                        <div className="space-y-1">
-                          {lead.items.slice(0, 2).map((it, idx) => (
-                            <div key={idx} className="flex items-center flex-wrap gap-1.5 text-xs">
-                              <span className="px-1.5 py-0.5 rounded-md bg-[#ED3500]/10 text-[#ED3500] font-black text-[10px]">
-                                {it.quantity} {it.unit}
-                              </span>
-                              <span className="font-bold text-[#163B5C] line-clamp-1 max-w-[180px]">
-                                {it.productName}
-                              </span>
-                              {it.variantName && (
-                                <span className="px-1.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-[10px]">
-                                  {it.variantName}
-                                </span>
-                              )}
-                            </div>
-                          ))}
-                          {lead.items.length > 2 && (
-                            <span className="text-[10px] text-slate-400 font-semibold block">
-                              +{lead.items.length - 2} more items
-                            </span>
-                          )}
-                          {lead.notes && (
-                            <p className="text-[10px] text-[#64748B] italic bg-[#FFFCFB] p-1.5 rounded-lg border border-[#E8EDF2] mt-1 max-w-xs line-clamp-2">
-                              &ldquo;{lead.notes}&rdquo;
-                            </p>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* Status Dropdown */}
-                      <td className="py-3.5 px-4" onClick={(e) => e.stopPropagation()}>
-                        <select
-                          value={lead.status}
-                          onChange={(e) => handleStatusChange(lead._id, e.target.value)}
-                          className={`px-2.5 py-1 rounded-xl text-xs border font-extrabold focus:outline-none ${getStatusBadge(
-                            lead.status
-                          )}`}
-                        >
-                          <option value="NEW">NEW LEAD</option>
-                          <option value="CONTACTED">CONTACTED</option>
-                          <option value="QUOTED">QUOTATION SENT</option>
-                          <option value="CONVERTED">CONVERTED</option>
-                          <option value="REJECTED">REJECTED</option>
-                        </select>
-                      </td>
-
-                      {/* Quote & Notes */}
-                      <td className="py-3.5 px-4 text-[#64748B]">
-                        {lead.quotedAmount ? (
-                          <div className="font-extrabold text-emerald-600 text-xs">
-                            ₹{lead.quotedAmount.toLocaleString('en-IN')}
-                          </div>
-                        ) : (
-                          <span className="text-[10px] text-slate-400">Not quoted yet</span>
-                        )}
-                        {lead.adminNotes && (
-                          <p className="text-[10px] text-slate-600 truncate max-w-[120px] mt-0.5">
-                            {lead.adminNotes}
-                          </p>
-                        )}
-                      </td>
-
-                      {/* Actions */}
-                      <td className="py-3.5 px-4 text-right" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            onClick={() => handleOpenDetails(lead)}
-                            className="p-1.5 rounded-lg text-indigo-600 hover:bg-indigo-50 transition-colors"
-                            title="View Complete Details"
-                          >
-                            <Eye className="w-4 h-4" />
-                          </button>
-                          <button
-                            onClick={() => handleOpenEdit(lead)}
-                            className="p-1.5 rounded-lg text-[#163B5C] hover:bg-slate-100 transition-colors"
-                            title="Quick Edit Quote & Notes"
-                          >
-                            <Edit3 className="w-4 h-4" />
-                          </button>
-                          <button
-                            onClick={() => handleDeleteLead(lead._id)}
-                            className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 transition-colors"
-                            title="Delete Enquiry"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {/* Pagination Bar */}
-        {totalPages > 1 && (
-          <div className="p-4 border-t border-[#E8EDF2] flex items-center justify-between text-xs text-[#64748B]">
-            <span>
-              Showing Page <strong>{page}</strong> of <strong>{totalPages}</strong> ({totalLeads} total records)
-            </span>
-            <div className="flex items-center gap-1">
-              <button
-                disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="p-2 rounded-lg border border-[#E8EDF2] disabled:opacity-40 hover:bg-[#FFFCFB]"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <button
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="p-2 rounded-lg border border-[#E8EDF2] disabled:opacity-40 hover:bg-[#FFFCFB]"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* ========================================================================= */}
-      {/* MODAL 1: COMPLETE ENQUIRY DETAILS POPUP MODAL (USER REQUESTED FEATURE)     */}
-      {/* ========================================================================= */}
+      {/* ══════════════════════════════════════════════════════════════════
+          MODAL 1 — FULL DETAIL SLIDE-OVER
+      ══════════════════════════════════════════════════════════════════ */}
       {inspectingLead && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl max-w-3xl w-full border border-[#E8EDF2] shadow-2xl overflow-hidden max-h-[92vh] flex flex-col animate-in zoom-in-95 duration-200">
-            {/* Modal Header */}
-            <div className="px-6 py-4 border-b border-[#E8EDF2] bg-[#163B5C] text-white flex items-center justify-between shrink-0">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-end bg-black/50 backdrop-blur-xs" onClick={() => setInspectingLead(null)}>
+          <div
+            className="bg-white w-full sm:w-[600px] h-full sm:h-auto sm:max-h-[95vh] rounded-t-3xl sm:rounded-3xl sm:mr-4 flex flex-col shadow-2xl overflow-hidden animate-in slide-in-from-right duration-300"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="bg-[#163B5C] px-5 py-4 flex items-center justify-between shrink-0">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-white/10 text-white flex items-center justify-center font-bold">
-                  <Eye className="w-5 h-5 text-amber-300" />
+                <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center font-black text-white text-sm">
+                  {inspectingLead.companyName.charAt(0).toUpperCase()}
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-heading font-extrabold text-base sm:text-lg">
-                      Enquiry #{inspectingLead._id.slice(-6).toUpperCase()}
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="font-heading font-extrabold text-white text-base">
+                      {inspectingLead.companyName}
                     </h3>
-                    {(() => {
-                      const meta = getCategoryBadge(inspectingLead.enquiryCategory || 'WHOLESALE');
-                      return (
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${meta.className}`}>
-                          {meta.label}
-                        </span>
-                      );
-                    })()}
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${CATEGORY_META[inspectingLead.enquiryCategory]?.bg} ${CATEGORY_META[inspectingLead.enquiryCategory]?.color}`}>
+                      {CATEGORY_META[inspectingLead.enquiryCategory]?.label}
+                    </span>
                   </div>
-                  <p className="text-xs text-slate-300">
-                    Received on {new Date(inspectingLead.createdAt).toLocaleString('en-IN', {
-                      day: '2-digit',
-                      month: 'short',
-                      year: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
+                  <p className="text-[11px] text-blue-200 mt-0.5">
+                    #{inspectingLead._id.slice(-6).toUpperCase()} · {formatDate(inspectingLead.createdAt)}
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setInspectingLead(null)}
                 className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors"
-                aria-label="Close dialog"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Modal Body */}
-            <div className="p-6 overflow-y-auto space-y-6 text-xs text-[#163B5C]">
-              {/* Quick Status & Category Switch Bar */}
-              <div className="p-4 rounded-2xl bg-[#FFFCFB] border border-[#E8EDF2] grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
+            {/* Body */}
+            <div className="p-5 overflow-y-auto flex-1 space-y-5 text-xs text-[#163B5C]">
+
+              {/* Quick status/category bar */}
+              <div className="grid grid-cols-2 gap-3 p-4 rounded-2xl bg-[#FFFCFB] border border-[#E8EDF2]">
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#64748B] mb-1">
-                    Enquiry Status
-                  </label>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#64748B] mb-1">Status</label>
                   <select
                     value={detailStatus}
                     onChange={(e) => setDetailStatus(e.target.value)}
-                    className={`w-full px-3 py-1.5 rounded-xl border text-xs font-bold focus:outline-none ${getStatusBadge(
-                      detailStatus
-                    )}`}
+                    className={`w-full px-3 py-1.5 rounded-xl border text-xs font-bold focus:outline-none ${getStatusSelect(detailStatus)}`}
                   >
-                    <option value="NEW">NEW LEAD</option>
-                    <option value="CONTACTED">CONTACTED</option>
-                    <option value="QUOTED">QUOTATION SENT</option>
-                    <option value="CONVERTED">CONVERTED</option>
-                    <option value="REJECTED">REJECTED</option>
+                    <option value="NEW">New Lead</option>
+                    <option value="CONTACTED">Contacted</option>
+                    <option value="QUOTED">Quoted</option>
+                    <option value="CONVERTED">Converted</option>
+                    <option value="REJECTED">Rejected</option>
                   </select>
                 </div>
-
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#64748B] mb-1">
-                    Classified Category
-                  </label>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#64748B] mb-1">Category</label>
                   <select
                     value={detailCategory}
                     onChange={(e) => setDetailCategory(e.target.value as EnquiryCategory)}
-                    className="w-full px-3 py-1.5 bg-white border border-[#E8EDF2] rounded-xl text-xs font-bold text-[#163B5C] focus:outline-none focus:border-[#ED3500]"
+                    className="w-full px-3 py-1.5 bg-white border border-[#E8EDF2] rounded-xl text-xs font-bold focus:outline-none"
                   >
                     <option value="WHOLESALE">Bulk Wholesale</option>
                     <option value="PRIVATE_LABEL">Private Label & Bottling</option>
@@ -777,226 +743,157 @@ export default function WholesaleLeadsTab({ onLeadsUpdated }: WholesaleLeadsTabP
                     <option value="GENERAL">General Customer Enquiry</option>
                   </select>
                 </div>
-
-                <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#64748B] mb-1">
-                    Current Quoted Value
-                  </label>
-                  <div className="font-extrabold text-sm text-emerald-600">
-                    {detailQuotedAmount
-                      ? `₹${Number(detailQuotedAmount).toLocaleString('en-IN')}`
-                      : 'Pending Quotation'}
-                  </div>
-                </div>
               </div>
 
-              {/* 2-Column Grid: Contact Information & Requirements */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {/* Left Card: Buyer & Contact Dossier */}
-                <div className="p-4 rounded-2xl border border-[#E8EDF2] bg-white space-y-3.5">
-                  <div className="flex items-center gap-2 border-b border-[#E8EDF2] pb-2">
-                    <User className="w-4 h-4 text-[#ED3500]" />
-                    <h4 className="font-heading font-extrabold text-xs uppercase tracking-wider text-[#163B5C]">
-                      Buyer & Organization Profile
-                    </h4>
-                  </div>
-
-                  <div className="space-y-2">
-                    <div>
-                      <span className="text-[10px] uppercase text-[#64748B] font-semibold block">Company / Brand / Occasion</span>
-                      <strong className="text-sm text-[#163B5C] font-bold">{inspectingLead.companyName}</strong>
-                    </div>
-
-                    <div>
-                      <span className="text-[10px] uppercase text-[#64748B] font-semibold block">Contact Person</span>
-                      <span className="font-medium">{inspectingLead.contactPerson}</span>
-                    </div>
-
-                    <div>
-                      <span className="text-[10px] uppercase text-[#64748B] font-semibold block">Mobile Contact</span>
-                      <div className="flex items-center gap-2 mt-1">
-                        <a
-                          href={`tel:${inspectingLead.phone.replace(/\D/g, '')}`}
-                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#163B5C] font-bold transition-colors"
-                        >
-                          <Phone className="w-3.5 h-3.5 text-slate-500" />
-                          <span>{inspectingLead.phone}</span>
-                        </a>
-                        <a
-                          href={buildWhatsAppLink(inspectingLead)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold transition-colors"
-                        >
-                          <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
-                          <span>WhatsApp</span>
-                        </a>
-                      </div>
-                    </div>
-
-                    {inspectingLead.email && (
-                      <div>
-                        <span className="text-[10px] uppercase text-[#64748B] font-semibold block">Email Address</span>
-                        <a
-                          href={`mailto:${inspectingLead.email}`}
-                          className="text-blue-600 hover:underline flex items-center gap-1 mt-0.5"
-                        >
-                          <Mail className="w-3.5 h-3.5" />
-                          <span>{inspectingLead.email}</span>
-                        </a>
-                      </div>
-                    )}
-
-                    <div>
-                      <span className="text-[10px] uppercase text-[#64748B] font-semibold block">Delivery Location</span>
-                      <div className="flex items-center gap-1 mt-0.5 font-medium">
-                        <MapPin className="w-3.5 h-3.5 text-[#ED3500]" />
-                        <span>{inspectingLead.city} - {inspectingLead.pincode}</span>
-                      </div>
-                    </div>
-
-                    <div>
-                      <span className="text-[10px] uppercase text-[#64748B] font-semibold block">GSTIN Registration</span>
-                      {inspectingLead.gstin ? (
-                        <span className="font-mono font-bold text-blue-600 text-xs">
-                          {inspectingLead.gstin}
-                        </span>
-                      ) : (
-                        <span className="text-slate-400">Unregistered / Not Provided</span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Right Card: Order & Product Specifications */}
-                <div className="p-4 rounded-2xl border border-[#E8EDF2] bg-white space-y-3.5">
-                  <div className="flex items-center gap-2 border-b border-[#E8EDF2] pb-2">
-                    <Package className="w-4 h-4 text-[#ED3500]" />
-                    <h4 className="font-heading font-extrabold text-xs uppercase tracking-wider text-[#163B5C]">
-                      Items & Requirements
-                    </h4>
-                  </div>
-
+              {/* Contact info */}
+              <div className="p-4 rounded-2xl border border-[#E8EDF2] bg-white space-y-3">
+                <h4 className="font-heading font-extrabold text-[11px] uppercase tracking-wider text-[#163B5C] flex items-center gap-1.5">
+                  <User className="w-3.5 h-3.5 text-[#ED3500]" /> Contact Details
+                </h4>
+                <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <span className="text-[10px] uppercase text-[#64748B] font-semibold block mb-1">
-                      Engagement Model
-                    </span>
-                    <span className="px-2.5 py-1 rounded-lg bg-slate-100 font-bold text-[#163B5C] inline-block">
-                      {inspectingLead.orderType === 'MONTHLY_RECURRING'
-                        ? 'Monthly Recurring Supply'
-                        : inspectingLead.orderType === 'CONTRACT_FARMING'
-                        ? 'Contract Farming Partner'
-                        : 'One-Time Consignment'}
-                    </span>
+                    <span className="text-[10px] uppercase text-[#64748B] font-semibold block mb-0.5">Company</span>
+                    <strong className="text-sm text-[#163B5C]">{inspectingLead.companyName}</strong>
                   </div>
-
-                  <div className="space-y-1.5">
-                    <span className="text-[10px] uppercase text-[#64748B] font-semibold block">
-                      Requested Items ({inspectingLead.items.length})
-                    </span>
-                    <div className="border border-[#E8EDF2] rounded-xl overflow-hidden divide-y divide-[#E8EDF2]">
-                      {inspectingLead.items.map((it, idx) => (
-                        <div key={idx} className="p-2.5 flex items-center justify-between bg-[#FFFCFB]">
-                          <div>
-                            <div className="font-bold text-[#163B5C] flex items-center flex-wrap gap-1.5">
-                              <span>{it.productName}</span>
-                              {it.variantName && (
-                                <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold">
-                                  Variant: {it.variantName}
-                                </span>
-                              )}
-                            </div>
-                            {it.targetPrice ? (
-                              <div className="text-[10px] text-emerald-600">
-                                Customer target: ₹{it.targetPrice}/{it.unit}
-                              </div>
-                            ) : null}
-                          </div>
-                          <span className="px-2 py-0.5 rounded-md bg-[#ED3500]/10 text-[#ED3500] font-black text-xs">
-                            {it.quantity} {it.unit}
-                          </span>
-                        </div>
-                      ))}
+                  <div>
+                    <span className="text-[10px] uppercase text-[#64748B] font-semibold block mb-0.5">Contact Person</span>
+                    <span className="font-medium">{inspectingLead.contactPerson}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] uppercase text-[#64748B] font-semibold block mb-0.5">Phone</span>
+                    <div className="flex items-center gap-1.5">
+                      <a href={`tel:${inspectingLead.phone.replace(/\D/g, '')}`}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#163B5C] font-bold transition-colors">
+                        <Phone className="w-3 h-3" /> {inspectingLead.phone}
+                      </a>
                     </div>
                   </div>
-
-                  {inspectingLead.notes && (
-                    <div className="space-y-1">
-                      <span className="text-[10px] uppercase text-[#64748B] font-semibold block">
-                        Customer Notes / Message
-                      </span>
-                      <div className="p-3 rounded-xl bg-amber-50/50 border border-amber-200/60 text-[#163B5C] leading-relaxed whitespace-pre-wrap">
-                        {inspectingLead.notes}
-                      </div>
+                  <div>
+                    <span className="text-[10px] uppercase text-[#64748B] font-semibold block mb-0.5">WhatsApp</span>
+                    <a href={buildWhatsAppLink(inspectingLead)} target="_blank" rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold transition-colors">
+                      <MessageCircle className="w-3 h-3" /> Message
+                    </a>
+                  </div>
+                  {inspectingLead.email && (
+                    <div className="col-span-2">
+                      <span className="text-[10px] uppercase text-[#64748B] font-semibold block mb-0.5">Email</span>
+                      <a href={`mailto:${inspectingLead.email}`} className="text-blue-600 hover:underline flex items-center gap-1">
+                        <Mail className="w-3 h-3" /> {inspectingLead.email}
+                      </a>
                     </div>
                   )}
+                  <div>
+                    <span className="text-[10px] uppercase text-[#64748B] font-semibold block mb-0.5">Location</span>
+                    <span className="flex items-center gap-1"><MapPin className="w-3 h-3 text-[#ED3500]" /> {inspectingLead.city} - {inspectingLead.pincode}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] uppercase text-[#64748B] font-semibold block mb-0.5">GSTIN</span>
+                    {inspectingLead.gstin
+                      ? <span className="font-mono font-bold text-blue-600">{inspectingLead.gstin}</span>
+                      : <span className="text-slate-400">Not provided</span>}
+                  </div>
                 </div>
               </div>
 
-              {/* Action Desk: Internal Notes & Quoted Amount */}
-              <form onSubmit={handleSaveDetails} className="p-4 rounded-2xl border border-indigo-100 bg-indigo-50/30 space-y-3">
-                <div className="flex items-center gap-2 border-b border-indigo-100 pb-2">
-                  <Edit3 className="w-4 h-4 text-indigo-600" />
-                  <h4 className="font-heading font-extrabold text-xs uppercase tracking-wider text-indigo-900">
-                    Trade Desk Quotation & Action Log
-                  </h4>
+              {/* Items */}
+              <div className="p-4 rounded-2xl border border-[#E8EDF2] bg-white space-y-3">
+                <h4 className="font-heading font-extrabold text-[11px] uppercase tracking-wider text-[#163B5C] flex items-center gap-1.5">
+                  <Package className="w-3.5 h-3.5 text-[#ED3500]" /> Items & Requirements
+                </h4>
+                <div>
+                  <span className="text-[10px] uppercase text-[#64748B] font-semibold block mb-1.5">Order Type</span>
+                  <span className="px-2.5 py-1 rounded-lg bg-slate-100 font-bold text-[#163B5C] inline-block">
+                    {inspectingLead.orderType === 'MONTHLY_RECURRING'
+                      ? 'Monthly Recurring Supply'
+                      : inspectingLead.orderType === 'CONTRACT_FARMING'
+                      ? 'Contract Farming'
+                      : 'One-Time Consignment'}
+                  </span>
                 </div>
+                <div className="border border-[#E8EDF2] rounded-xl divide-y divide-[#E8EDF2] overflow-hidden">
+                  {inspectingLead.items.map((it, idx) => (
+                    <div key={idx} className="p-3 flex items-center justify-between bg-[#FFFCFB]">
+                      <div>
+                        <div className="font-bold text-[#163B5C] flex items-center flex-wrap gap-1.5">
+                          <span>{it.productName}</span>
+                          {it.variantName && (
+                            <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold">
+                              {it.variantName}
+                            </span>
+                          )}
+                        </div>
+                        {it.targetPrice && (
+                          <div className="text-[10px] text-emerald-600 mt-0.5">
+                            Target: ₹{it.targetPrice}/{it.unit}
+                          </div>
+                        )}
+                      </div>
+                      <span className="px-2 py-0.5 rounded-md bg-[#ED3500]/10 text-[#ED3500] font-black">
+                        {it.quantity} {it.unit}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                {inspectingLead.notes && (
+                  <div>
+                    <span className="text-[10px] uppercase text-[#64748B] font-semibold block mb-1">Customer Notes</span>
+                    <div className="p-3 rounded-xl bg-amber-50/50 border border-amber-200/60 leading-relaxed whitespace-pre-wrap">
+                      {inspectingLead.notes}
+                    </div>
+                  </div>
+                )}
+              </div>
 
+              {/* Admin desk */}
+              <form onSubmit={handleSaveDetails} className="p-4 rounded-2xl border border-indigo-100 bg-indigo-50/30 space-y-3">
+                <h4 className="font-heading font-extrabold text-[11px] uppercase tracking-wider text-indigo-900 flex items-center gap-1.5">
+                  <Edit3 className="w-3.5 h-3.5 text-indigo-600" /> Admin Desk
+                </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-bold text-[#163B5C] mb-1">
-                      Final Quoted Commercial Amount (₹)
-                    </label>
+                    <label className="block font-bold text-[#163B5C] mb-1">Quoted Amount (₹)</label>
                     <input
                       type="number"
                       placeholder="e.g. 85000"
                       value={detailQuotedAmount}
                       onChange={(e) => setDetailQuotedAmount(e.target.value)}
-                      className="w-full px-3 py-2 bg-white border border-[#E8EDF2] rounded-xl text-xs text-[#163B5C] focus:outline-none focus:border-[#ED3500]"
+                      className="w-full px-3 py-2 bg-white border border-[#E8EDF2] rounded-xl focus:outline-none focus:border-[#ED3500]"
                     />
                   </div>
-
                   <div>
-                    <label className="block font-bold text-[#163B5C] mb-1">
-                      Quick Status Update
-                    </label>
+                    <label className="block font-bold text-[#163B5C] mb-1">Quick Status</label>
                     <select
                       value={detailStatus}
                       onChange={(e) => setDetailStatus(e.target.value)}
-                      className="w-full px-3 py-2 bg-white border border-[#E8EDF2] rounded-xl text-xs font-bold text-[#163B5C] focus:outline-none focus:border-[#ED3500]"
+                      className="w-full px-3 py-2 bg-white border border-[#E8EDF2] rounded-xl font-bold focus:outline-none focus:border-[#ED3500]"
                     >
-                      <option value="NEW">NEW LEAD</option>
-                      <option value="CONTACTED">CONTACTED</option>
-                      <option value="QUOTED">QUOTATION SENT</option>
-                      <option value="CONVERTED">CONVERTED</option>
-                      <option value="REJECTED">REJECTED</option>
+                      <option value="NEW">New Lead</option>
+                      <option value="CONTACTED">Contacted</option>
+                      <option value="QUOTED">Quoted</option>
+                      <option value="CONVERTED">Converted</option>
+                      <option value="REJECTED">Rejected</option>
                     </select>
                   </div>
                 </div>
-
                 <div>
-                  <label className="block font-bold text-[#163B5C] mb-1">
-                    Internal Sales Notes & Follow-up Log
-                  </label>
+                  <label className="block font-bold text-[#163B5C] mb-1">Internal Notes & Follow-up Log</label>
                   <textarea
                     rows={3}
-                    placeholder="e.g. Sent sample tasting box via DTDC tracking #12345. Client requested 500 jars with Octa series. Follow up on Friday."
+                    placeholder="e.g. Sample box shipped DTDC #12345. Follow up Friday."
                     value={detailNotes}
                     onChange={(e) => setDetailNotes(e.target.value)}
-                    className="w-full px-3 py-2 bg-white border border-[#E8EDF2] rounded-xl text-xs text-[#163B5C] focus:outline-none focus:border-[#ED3500]"
+                    className="w-full px-3 py-2 bg-white border border-[#E8EDF2] rounded-xl focus:outline-none focus:border-[#ED3500]"
                   />
                 </div>
-
-                <div className="pt-2 flex items-center justify-between">
+                <div className="flex items-center justify-between pt-1">
                   <button
                     type="button"
                     onClick={() => handleDeleteLead(inspectingLead._id)}
-                    className="text-rose-600 hover:text-rose-700 font-bold flex items-center gap-1 text-xs"
+                    className="text-rose-600 hover:text-rose-700 font-bold flex items-center gap-1"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Delete Enquiry</span>
+                    <Trash2 className="w-3.5 h-3.5" /> Delete
                   </button>
-
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
@@ -1011,15 +908,9 @@ export default function WholesaleLeadsTab({ onLeadsUpdated }: WholesaleLeadsTabP
                       className="px-5 py-2 rounded-xl bg-[#ED3500] hover:bg-[#D02E00] text-white font-extrabold uppercase tracking-wider shadow-md flex items-center gap-1.5"
                     >
                       {savingDetails ? (
-                        <>
-                          <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                          <span>Saving...</span>
-                        </>
+                        <><RefreshCw className="w-3.5 h-3.5 animate-spin" /> Saving…</>
                       ) : (
-                        <>
-                          <Check className="w-3.5 h-3.5" />
-                          <span>Save Changes</span>
-                        </>
+                        <><Check className="w-3.5 h-3.5" /> Save Changes</>
                       )}
                     </button>
                   </div>
@@ -1030,57 +921,45 @@ export default function WholesaleLeadsTab({ onLeadsUpdated }: WholesaleLeadsTabP
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* MODAL 2: QUICK EDIT QUOTED VALUE & INTERNAL NOTES                          */}
-      {/* ========================================================================= */}
+      {/* ══════════════════════════════════════════════════════════════════
+          MODAL 2 — QUICK EDIT
+      ══════════════════════════════════════════════════════════════════ */}
       {editingLead && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl p-6 max-w-md w-full border border-[#E8EDF2] shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+          <div className="bg-white rounded-3xl p-6 max-w-md w-full border border-[#E8EDF2] shadow-2xl space-y-4 animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between border-b border-[#E8EDF2] pb-3">
               <div className="flex items-center gap-2">
                 <Edit3 className="w-5 h-5 text-[#ED3500]" />
-                <h4 className="font-extrabold text-[#163B5C]">Update Quotation Details</h4>
+                <h4 className="font-extrabold text-[#163B5C]">Update Quotation</h4>
               </div>
-              <button
-                onClick={() => setEditingLead(null)}
-                className="p-1 rounded-full text-slate-400 hover:text-[#163B5C]"
-              >
+              <button onClick={() => setEditingLead(null)} className="p-1 rounded-full text-slate-400 hover:text-[#163B5C]">
                 <X className="w-5 h-5" />
               </button>
             </div>
-
             <div className="text-xs text-[#64748B]">
-              Lead: <strong className="text-[#163B5C]">{editingLead.companyName}</strong> (
-              {editingLead.contactPerson})
+              Lead: <strong className="text-[#163B5C]">{editingLead.companyName}</strong> ({editingLead.contactPerson})
             </div>
-
             <form onSubmit={handleSaveEdit} className="space-y-3 text-xs">
               <div>
-                <label className="block font-bold text-[#163B5C] mb-1">
-                  Quoted Commercial Amount (₹)
-                </label>
+                <label className="block font-bold text-[#163B5C] mb-1">Quoted Amount (₹)</label>
                 <input
                   type="number"
                   placeholder="e.g. 75000"
                   value={editQuotedAmount}
                   onChange={(e) => setEditQuotedAmount(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-[#FFFCFB] border border-[#E8EDF2] rounded-xl text-xs text-[#163B5C] focus:outline-none focus:border-[#ED3500]"
+                  className="w-full px-3.5 py-2.5 bg-[#FFFCFB] border border-[#E8EDF2] rounded-xl focus:outline-none focus:border-[#ED3500]"
                 />
               </div>
-
               <div>
-                <label className="block font-bold text-[#163B5C] mb-1">
-                  Internal Sales Notes & Terms
-                </label>
+                <label className="block font-bold text-[#163B5C] mb-1">Internal Notes</label>
                 <textarea
                   rows={3}
-                  placeholder="e.g. Discussed sample shipment of 2kg forest honey via DTDC. Follow up on Monday."
+                  placeholder="e.g. Sample shipped via DTDC. Follow up Monday."
                   value={editNotes}
                   onChange={(e) => setEditNotes(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-[#FFFCFB] border border-[#E8EDF2] rounded-xl text-xs text-[#163B5C] focus:outline-none focus:border-[#ED3500]"
+                  className="w-full px-3.5 py-2.5 bg-[#FFFCFB] border border-[#E8EDF2] rounded-xl focus:outline-none focus:border-[#ED3500]"
                 />
               </div>
-
               <div className="pt-2 flex items-center justify-end gap-2">
                 <button
                   type="button"
@@ -1094,7 +973,7 @@ export default function WholesaleLeadsTab({ onLeadsUpdated }: WholesaleLeadsTabP
                   disabled={savingEdit}
                   className="px-5 py-2 rounded-xl bg-[#ED3500] hover:bg-[#D02E00] text-white font-extrabold uppercase tracking-wider shadow-md"
                 >
-                  {savingEdit ? 'Saving...' : 'Save Updates'}
+                  {savingEdit ? 'Saving…' : 'Save'}
                 </button>
               </div>
             </form>
