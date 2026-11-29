@@ -78,6 +78,7 @@ interface Product {
   quantity: number;
   gst: number;
   category: string;
+  brand?: string;
   showOnHomepage?: boolean;
   coaUrl?: string;
   b2bChecklist?: string[];
@@ -229,6 +230,7 @@ export default function AdminDashboard() {
     quantity: '10',
     gst: '0',
     category: '',
+    brand: '',
     showOnHomepage: false,
     coaUrl: '',
     b2bChecklist: [] as string[],
@@ -989,6 +991,7 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
       quantity: String(product.quantity),
       gst: String(product.gst !== undefined ? product.gst : 0),
       category: product.category || (categories[0]?.name ?? ''),
+      brand: product.brand || '',
       showOnHomepage: Boolean(product.showOnHomepage),
       coaUrl: product.coaUrl || '',
       b2bChecklist: Array.isArray(product.b2bChecklist) ? [...product.b2bChecklist] : [],
@@ -1019,6 +1022,7 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
       quantity: '10',
       gst: '0',
       category: categories.length > 0 ? categories[0].name : '',
+      brand: '',
       showOnHomepage: false,
       coaUrl: '',
       b2bChecklist: [],
@@ -1066,6 +1070,7 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
           quantity: Number(productForm.quantity),
           gst: Number(productForm.gst),
           category: productForm.category,
+          brand: productForm.brand.trim(),
           showOnHomepage: Boolean(productForm.showOnHomepage),
           coaUrl: productForm.coaUrl || '',
           b2bChecklist: productForm.b2bChecklist.filter((c) => c && c.trim().length > 0),
@@ -3180,6 +3185,20 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
                       </select>
                     )}
                   </div>
+                </div>
+
+                {/* Brand Name */}
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-[#163B5C] uppercase tracking-wider">
+                    Brand Name <span className="text-[#64748B] font-normal normal-case">(Optional — shown on homepage showcase card)</span>
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. BeesHub Farmland"
+                    value={productForm.brand}
+                    onChange={(e) => setProductForm({ ...productForm, brand: e.target.value })}
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#E8EDF2] text-sm focus:outline-none focus:border-[#ED3500]"
+                  />
                 </div>
 
                 {/* Show on Homepage Toggle & COA Upload */}

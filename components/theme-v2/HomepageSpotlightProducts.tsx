@@ -137,12 +137,21 @@ function HomepageSpotlightCard({ product }: { product: Product }) {
     product.description?.trim() ||
     'Farm-sourced and hygienically processed at Bees Hub Farmland, Kanyakumari for reliable commercial and bulk supply.';
   const parsedDesc = parseStructuredDescription(rawDescription);
+  const customBrand = product.brand?.trim();
+  const displaySpecs = customBrand
+    ? parsedDesc.specs.filter((s) => s.label.toLowerCase() !== 'brand')
+    : [...parsedDesc.specs];
+  if (customBrand) {
+    const ingIdx = displaySpecs.findIndex((s) => s.label.toLowerCase() === 'ingredients');
+    displaySpecs.splice(ingIdx >= 0 ? ingIdx + 1 : 0, 0, { label: 'Brand', value: customBrand });
+  }
+
   const leadSummary = parsedDesc.paragraphs[0] || rawDescription;
   const hasExtendedDetails =
     rawDescription.length > 210 ||
     parsedDesc.paragraphs.length > 1 ||
     parsedDesc.bullets.length > 0 ||
-    parsedDesc.specs.length > 0;
+    displaySpecs.length > 0;
 
   const checklistItems: string[] =
     Array.isArray(product.b2bChecklist) && product.b2bChecklist.length > 0
@@ -223,9 +232,9 @@ function HomepageSpotlightCard({ product }: { product: Product }) {
             </p>
 
             {/* Quick Spec Pills (Brand / Origin / Ingredients) shown cleanly even before full expand */}
-            {parsedDesc.specs.length > 0 && (
+            {displaySpecs.length > 0 && (
               <div className="flex flex-wrap gap-2 pt-0.5">
-                {(descExpanded ? parsedDesc.specs : parsedDesc.specs.slice(0, 2)).map((sp) => (
+                {(descExpanded ? displaySpecs : displaySpecs.slice(0, 2)).map((sp) => (
                   <div
                     key={sp.label}
                     className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white border border-[#E4E7E1] text-xs text-[#202820]"

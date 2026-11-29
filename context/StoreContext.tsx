@@ -26,6 +26,7 @@ export interface Product {
   quantity: number;
   gst: number;
   category: string;
+  brand?: string;
   showOnHomepage?: boolean;
   coaUrl?: string;
   b2bChecklist?: string[];

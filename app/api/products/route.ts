@@ -64,7 +64,7 @@ export async function POST(request: Request) {
     await connectToDatabase();
     const body = await request.json();
 
-    const { name, description, image, mrp, price, quantity, gst, category, variants, showOnHomepage, coaUrl, b2bChecklist, b2bSupplyIndicators } = body;
+    const { name, description, image, mrp, price, quantity, gst, category, brand, variants, showOnHomepage, coaUrl, b2bChecklist, b2bSupplyIndicators } = body;
 
     // Validation
     if (!name || !description || !image || mrp === undefined || price === undefined || quantity === undefined || gst === undefined) {
@@ -116,6 +116,7 @@ export async function POST(request: Request) {
       quantity: numQuantity,
       gst: numGst,
       category: category || 'General',
+      brand: typeof brand === 'string' ? brand.trim() : '',
       showOnHomepage: Boolean(showOnHomepage),
       coaUrl: typeof coaUrl === 'string' ? coaUrl.trim() : '',
       b2bChecklist: formattedChecklist,

@@ -19,6 +19,7 @@ export interface IProduct extends Document {
   quantity: number;
   gst: number;
   category?: string;
+  brand?: string;
   showOnHomepage?: boolean;
   coaUrl?: string;
   b2bChecklist?: string[];
@@ -61,6 +62,7 @@ const ProductSchema: Schema = new Schema(
     quantity: { type: Number, required: true, min: 0, default: 1 },
     gst: { type: Number, required: true, min: 0, default: 18 },
     category: { type: String, default: 'General' },
+    brand: { type: String, default: '', trim: true },
     showOnHomepage: { type: Boolean, default: false, index: true },
     coaUrl: { type: String, default: '', trim: true },
     b2bChecklist: { type: [String], default: [] },

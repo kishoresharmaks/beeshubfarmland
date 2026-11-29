@@ -86,6 +86,9 @@ export async function PUT(
       body.image = await processAndSaveImage(body.image, 'prod');
     }
 
+    if (body.brand !== undefined) {
+      body.brand = typeof body.brand === 'string' ? body.brand.trim() : '';
+    }
     if (body.showOnHomepage !== undefined) {
       body.showOnHomepage = Boolean(body.showOnHomepage);
     }
