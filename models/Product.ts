@@ -21,6 +21,12 @@ export interface IProduct extends Document {
   category?: string;
   showOnHomepage?: boolean;
   coaUrl?: string;
+  b2bChecklist?: string[];
+  b2bSupplyIndicators?: Array<{
+    title: string;
+    subtitle: string;
+    icon?: string;
+  }>;
   variants?: IProductVariant[];
   createdAt: Date;
   updatedAt: Date;
@@ -57,6 +63,14 @@ const ProductSchema: Schema = new Schema(
     category: { type: String, default: 'General' },
     showOnHomepage: { type: Boolean, default: false, index: true },
     coaUrl: { type: String, default: '', trim: true },
+    b2bChecklist: { type: [String], default: [] },
+    b2bSupplyIndicators: [
+      {
+        title: { type: String, default: '', trim: true },
+        subtitle: { type: String, default: '', trim: true },
+        icon: { type: String, default: 'leaf', trim: true },
+      },
+    ],
     variants: [VariantSchema],
   },
   { timestamps: true }

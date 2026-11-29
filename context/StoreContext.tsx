@@ -28,6 +28,12 @@ export interface Product {
   category: string;
   showOnHomepage?: boolean;
   coaUrl?: string;
+  b2bChecklist?: string[];
+  b2bSupplyIndicators?: Array<{
+    title: string;
+    subtitle: string;
+    icon?: string;
+  }>;
   variants?: ProductVariant[];
   createdAt?: string;
 }

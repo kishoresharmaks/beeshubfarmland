@@ -26,6 +26,45 @@ import {
   normalizeStoreCategory,
 } from '@/lib/productFormatting';
 
+const SUPPLY_ICON_MAP: Record<string, any> = {
+  leaf: Leaf,
+  flask: FlaskConical,
+  lab: FlaskConical,
+  package: Package,
+  box: Package,
+  tag: Tag,
+  shield: ShieldCheck,
+  truck: Truck,
+  award: Award,
+  check: CheckCircle2,
+};
+
+function resolveSupplyIcon(iconKey?: string) {
+  if (!iconKey) return Leaf;
+  const key = iconKey.toLowerCase().trim();
+  return SUPPLY_ICON_MAP[key] || Leaf;
+}
+
+function renderChecklistText(text: string) {
+  if (text.includes('**')) {
+    const parts = text.split('**');
+    return (
+      <span>
+        {parts.map((p, idx) =>
+          idx % 2 === 1 ? (
+            <strong key={idx} className="font-semibold text-[#102E20]">
+              {p}
+            </strong>
+          ) : (
+            <span key={idx}>{p}</span>
+          )
+        )}
+      </span>
+    );
+  }
+  return <span className="font-medium text-[#202820]">{text}</span>;
+}
+
 const BOTTOM_TRUST_ITEMS = [
   {
     icon: Users,
@@ -107,43 +146,53 @@ function HomepageSpotlightCard({ product }: { product: Product }) {
     parsedDesc.bullets.length > 0 ||
     parsedDesc.specs.length > 0;
 
-  const qualityChecklist = [
-    { lead: 'Sourced from', bold: 'Kanyakumari farmlands' },
-    { lead: '', bold: 'Consistent quality & bulk availability' },
-    { lead: 'Hygienically processed &', bold: 'packed' },
-    { lead: '', bold: 'Custom packing & private label support' },
-    hasCoa
-      ? { lead: 'Lab-tested with', bold: 'Certificate of Analysis (COA)' }
-      : { lead: 'Batch', bold: 'Certificate of Analysis (COA) on request' },
-  ];
+  const checklistItems: string[] =
+    Array.isArray(product.b2bChecklist) && product.b2bChecklist.length > 0
+      ? product.b2bChecklist
+      : [
+          'Sourced from **Kanyakumari farmlands**',
+          'Consistent quality & bulk availability',
+          'Hygienically processed & **packed**',
+          'Custom packing & private label support',
+          hasCoa
+            ? 'Lab-tested with **Certificate of Analysis (COA)**'
+            : 'Batch **Certificate of Analysis (COA) on request**',
+        ];
 
-  const supplyIndicators = [
-    {
-      icon: Leaf,
-      title: 'Farm-Sourced',
-      subtitle: 'Raw Material',
-    },
-    {
-      icon: FlaskConical,
-      title: 'Lab Tested',
-      subtitle: hasCoa ? '(COA Available)' : '(COA on Request)',
-    },
-    {
-      icon: Package,
-      title: 'Bulk Supply',
-      subtitle: 'for B2B',
-    },
-    {
-      icon: Tag,
-      title: 'Custom Packaging',
-      subtitle: '& Private Label',
-    },
-    {
-      icon: ShieldCheck,
-      title: 'Consistent',
-      subtitle: 'Quality',
-    },
-  ];
+  const supplyIndicators =
+    Array.isArray(product.b2bSupplyIndicators) && product.b2bSupplyIndicators.length > 0
+      ? product.b2bSupplyIndicators.map((ind) => ({
+          icon: resolveSupplyIcon(ind.icon),
+          title: ind.title,
+          subtitle: ind.subtitle,
+        }))
+      : [
+          {
+            icon: Leaf,
+            title: 'Farm-Sourced',
+            subtitle: 'Raw Material',
+          },
+          {
+            icon: FlaskConical,
+            title: 'Lab Tested',
+            subtitle: hasCoa ? '(COA Available)' : '(COA on Request)',
+          },
+          {
+            icon: Package,
+            title: 'Bulk Supply',
+            subtitle: 'for B2B',
+          },
+          {
+            icon: Tag,
+            title: 'Custom Packaging',
+            subtitle: '& Private Label',
+          },
+          {
+            icon: ShieldCheck,
+            title: 'Consistent',
+            subtitle: 'Quality',
+          },
+        ];
 
   return (
     <article className="group rounded-3xl bg-[#FBF9F4] border border-[#E4E7E1] shadow-card hover:shadow-hover hover:border-[#173F2B]/30 transition-all duration-300 overflow-hidden">
@@ -238,13 +287,10 @@ function HomepageSpotlightCard({ product }: { product: Product }) {
 
           {/* Sourcing, Processing & Quality Checklist */}
           <ul className="space-y-2.5 pt-1">
-            {qualityChecklist.map((item, idx) => (
+            {checklistItems.map((item, idx) => (
               <li key={idx} className="flex items-start gap-2.5 text-sm text-[#202820]">
                 <CheckCircle2 className="w-4 h-4 text-[#173F2B] shrink-0 mt-0.5" />
-                <span>
-                  {item.lead ? `${item.lead} ` : ''}
-                  <strong className="font-semibold text-[#102E20]">{item.bold}</strong>
-                </span>
+                <span>{renderChecklistText(item)}</span>
               </li>
             ))}
           </ul>
@@ -260,7 +306,7 @@ function HomepageSpotlightCard({ product }: { product: Product }) {
               <span>Request Bulk Quote</span>
             </button>
 
-            {hasCoa ? (
+            {hasCoa && (
               <a
                 href={coaDownloadUrl}
                 download
@@ -269,15 +315,6 @@ function HomepageSpotlightCard({ product }: { product: Product }) {
                 <Download className="w-4 h-4 text-[#173F2B] shrink-0" />
                 <span>Download COA</span>
               </a>
-            ) : (
-              <button
-                type="button"
-                onClick={() => openQuoteModal(product.name, 'WHOLESALE', product._id)}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-white hover:bg-[#F7F4EB] text-[#173F2B] border border-[#173F2B]/30 text-xs sm:text-sm font-semibold transition-colors shadow-2xs"
-              >
-                <FileText className="w-4 h-4 text-[#173F2B] shrink-0" />
-                <span>Request COA</span>
-              </button>
             )}
           </div>
         </div>

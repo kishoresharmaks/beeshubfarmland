@@ -37,6 +37,10 @@ import {
   Sparkles,
   Briefcase,
   BookOpen,
+  CheckCircle2,
+  Leaf,
+  FlaskConical,
+  ListChecks,
 } from 'lucide-react';
 import POSCounter from './components/pos/POSCounter';
 import SubscriptionTab from '@/components/licensing/SubscriptionTab';
@@ -76,9 +80,38 @@ interface Product {
   category: string;
   showOnHomepage?: boolean;
   coaUrl?: string;
+  b2bChecklist?: string[];
+  b2bSupplyIndicators?: Array<{ title: string; subtitle: string; icon?: string }>;
   variants?: ProductVariant[];
   createdAt: string;
 }
+
+const DEFAULT_B2B_CHECKLIST = [
+  'Sourced from **Kanyakumari farmlands**',
+  'Consistent quality & bulk availability',
+  'Hygienically processed & **packed**',
+  'Custom packing & private label support',
+  'Batch **Certificate of Analysis (COA) on request**',
+];
+
+const DEFAULT_B2B_SUPPLY_INDICATORS = [
+  { title: 'Farm-Sourced', subtitle: 'Raw Material', icon: 'leaf' },
+  { title: 'Lab Tested', subtitle: '(COA Available)', icon: 'flask' },
+  { title: 'Bulk Supply', subtitle: 'for B2B', icon: 'package' },
+  { title: 'Custom Packaging', subtitle: '& Private Label', icon: 'tag' },
+  { title: 'Consistent', subtitle: 'Quality', icon: 'shield' },
+];
+
+const B2B_ICON_OPTIONS = [
+  { value: 'leaf', label: 'Leaf (Farm / Raw Material)' },
+  { value: 'flask', label: 'Flask (Lab / COA)' },
+  { value: 'package', label: 'Package (Bulk Supply)' },
+  { value: 'tag', label: 'Tag (Custom Packaging / Private Label)' },
+  { value: 'shield', label: 'Shield (Quality / Assurance)' },
+  { value: 'truck', label: 'Truck (Logistics / Delivery)' },
+  { value: 'award', label: 'Award (Certified / Compliant)' },
+  { value: 'check', label: 'Check (Verified Standards)' },
+];
 
 interface CategoryItem {
   _id: string;
@@ -198,6 +231,8 @@ export default function AdminDashboard() {
     category: '',
     showOnHomepage: false,
     coaUrl: '',
+    b2bChecklist: [] as string[],
+    b2bSupplyIndicators: [] as Array<{ title: string; subtitle: string; icon: string }>,
     variants: [] as ProductVariant[],
   });
   const [imagePreview, setImagePreview] = useState('');
@@ -823,6 +858,73 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
     });
   };
 
+  // Handle B2B Quality Checklist Actions
+  const handleAddChecklistItem = () => {
+    setProductForm((prev) => ({
+      ...prev,
+      b2bChecklist: [...prev.b2bChecklist, ''],
+    }));
+  };
+
+  const handleUpdateChecklistItem = (index: number, val: string) => {
+    setProductForm((prev) => {
+      const next = [...prev.b2bChecklist];
+      next[index] = val;
+      return { ...prev, b2bChecklist: next };
+    });
+  };
+
+  const handleRemoveChecklistItem = (index: number) => {
+    setProductForm((prev) => ({
+      ...prev,
+      b2bChecklist: prev.b2bChecklist.filter((_, idx) => idx !== index),
+    }));
+  };
+
+  const handleLoadDefaultChecklist = () => {
+    setProductForm((prev) => ({
+      ...prev,
+      b2bChecklist: [...DEFAULT_B2B_CHECKLIST],
+    }));
+  };
+
+  // Handle B2B Supply Indicator Actions
+  const handleAddSupplyIndicator = () => {
+    setProductForm((prev) => ({
+      ...prev,
+      b2bSupplyIndicators: [
+        ...prev.b2bSupplyIndicators,
+        { title: '', subtitle: '', icon: 'leaf' },
+      ],
+    }));
+  };
+
+  const handleUpdateSupplyIndicator = (
+    index: number,
+    field: 'title' | 'subtitle' | 'icon',
+    val: string
+  ) => {
+    setProductForm((prev) => {
+      const next = [...prev.b2bSupplyIndicators];
+      next[index] = { ...next[index], [field]: val };
+      return { ...prev, b2bSupplyIndicators: next };
+    });
+  };
+
+  const handleRemoveSupplyIndicator = (index: number) => {
+    setProductForm((prev) => ({
+      ...prev,
+      b2bSupplyIndicators: prev.b2bSupplyIndicators.filter((_, idx) => idx !== index),
+    }));
+  };
+
+  const handleLoadDefaultSupplyIndicators = () => {
+    setProductForm((prev) => ({
+      ...prev,
+      b2bSupplyIndicators: DEFAULT_B2B_SUPPLY_INDICATORS.map((s) => ({ ...s })),
+    }));
+  };
+
   // Handle COA File Upload (PDF or Image stored locally on server)
   const handleCoaFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -889,6 +991,14 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
       category: product.category || (categories[0]?.name ?? ''),
       showOnHomepage: Boolean(product.showOnHomepage),
       coaUrl: product.coaUrl || '',
+      b2bChecklist: Array.isArray(product.b2bChecklist) ? [...product.b2bChecklist] : [],
+      b2bSupplyIndicators: Array.isArray(product.b2bSupplyIndicators)
+        ? product.b2bSupplyIndicators.map((s) => ({
+            title: s.title || '',
+            subtitle: s.subtitle || '',
+            icon: s.icon || 'leaf',
+          }))
+        : [],
       variants: product.variants ? product.variants.map((v) => ({ ...v })) : [],
     });
     setImagePreview(product.image);
@@ -911,6 +1021,8 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
       category: categories.length > 0 ? categories[0].name : '',
       showOnHomepage: false,
       coaUrl: '',
+      b2bChecklist: [],
+      b2bSupplyIndicators: [],
       variants: [],
     });
     setImagePreview('');
@@ -956,6 +1068,10 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
           category: productForm.category,
           showOnHomepage: Boolean(productForm.showOnHomepage),
           coaUrl: productForm.coaUrl || '',
+          b2bChecklist: productForm.b2bChecklist.filter((c) => c && c.trim().length > 0),
+          b2bSupplyIndicators: productForm.b2bSupplyIndicators.filter(
+            (s) => s.title && s.title.trim().length > 0
+          ),
           variants: productForm.variants.map((v) => ({
             name: v.name.trim(),
             mrp: Number(v.mrp),
@@ -3155,6 +3271,187 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
                     </p>
                     {coaUploadError && (
                       <p className="text-xs font-semibold text-rose-600">{coaUploadError}</p>
+                    )}
+                  </div>
+                </div>
+
+                {/* B2B Spotlight Showcase Content (Homepage Featured) */}
+                <div className="p-4 rounded-2xl bg-[#FFFCFB] border border-[#E8EDF2] space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-[#E8EDF2]">
+                    <div>
+                      <h4 className="text-xs font-extrabold text-[#163B5C] uppercase tracking-wider flex items-center gap-1.5">
+                        <Sparkles className="w-4 h-4 text-[#ED3500]" /> B2B Harvest Showcase Content
+                      </h4>
+                      <p className="text-[11px] text-[#64748B]">
+                        Customize the quality checklist (left column) and supply indicator badges (right column) shown on the homepage harvest section.
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* 1. Quality Checklist Items */}
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1.5">
+                        <ListChecks className="w-4 h-4 text-[#173F2B]" />
+                        <span className="text-xs font-bold text-[#163B5C]">
+                          Quality Checklist Points ({productForm.b2bChecklist.length})
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={handleLoadDefaultChecklist}
+                          className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold transition-colors"
+                          title="Load the 5 standard farm checklist points"
+                        >
+                          ⚡ Load Standard Checklist
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleAddChecklistItem}
+                          className="px-2.5 py-1 rounded-lg bg-[#ED3500]/10 hover:bg-[#ED3500]/20 text-[#ED3500] text-[11px] font-bold flex items-center gap-1 transition-colors"
+                        >
+                          <Plus className="w-3 h-3" /> Add Point
+                        </button>
+                      </div>
+                    </div>
+
+                    {productForm.b2bChecklist.length === 0 ? (
+                      <div className="p-3 rounded-xl bg-slate-50 border border-dashed border-[#CBD5E1] text-center">
+                        <p className="text-xs text-[#64748B]">
+                          No custom checklist added. Click <strong className="text-[#163B5C]">⚡ Load Standard Checklist</strong> to populate the 5 farm quality points or add custom ones.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        {productForm.b2bChecklist.map((item, idx) => (
+                          <div key={idx} className="flex items-center gap-2">
+                            <span className="w-5 text-center text-xs font-bold text-[#64748B] shrink-0">
+                              {idx + 1}.
+                            </span>
+                            <input
+                              type="text"
+                              value={item}
+                              onChange={(e) => handleUpdateChecklistItem(idx, e.target.value)}
+                              placeholder="e.g. Sourced from **Kanyakumari farmlands**"
+                              className="flex-1 px-3 py-1.5 rounded-lg border border-[#E8EDF2] text-xs focus:outline-none focus:border-[#ED3500]"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveChecklistItem(idx)}
+                              className="w-7 h-7 rounded-lg text-rose-500 hover:bg-rose-50 flex items-center justify-center shrink-0"
+                              title="Delete point"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <p className="text-[10px] text-[#64748B]">
+                      Wrap words in <code className="bg-slate-100 px-1 py-0.5 rounded text-[#ED3500]">**bold**</code> (e.g. Sourced from <code className="bg-slate-100 px-1 py-0.5 rounded text-[#ED3500]">**Kanyakumari farmlands**</code>) to highlight key phrases.
+                    </p>
+                  </div>
+
+                  {/* 2. Supply Indicator Tiles */}
+                  <div className="pt-3 border-t border-[#E8EDF2] space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1.5">
+                        <Layers className="w-4 h-4 text-[#A97843]" />
+                        <span className="text-xs font-bold text-[#163B5C]">
+                          Supply & Certification Tiles ({productForm.b2bSupplyIndicators.length})
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={handleLoadDefaultSupplyIndicators}
+                          className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-[11px] font-bold transition-colors"
+                          title="Load the 5 standard supply tiles"
+                        >
+                          ⚡ Load Standard Tiles
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleAddSupplyIndicator}
+                          className="px-2.5 py-1 rounded-lg bg-[#ED3500]/10 hover:bg-[#ED3500]/20 text-[#ED3500] text-[11px] font-bold flex items-center gap-1 transition-colors"
+                        >
+                          <Plus className="w-3 h-3" /> Add Tile
+                        </button>
+                      </div>
+                    </div>
+
+                    {productForm.b2bSupplyIndicators.length === 0 ? (
+                      <div className="p-3 rounded-xl bg-slate-50 border border-dashed border-[#CBD5E1] text-center">
+                        <p className="text-xs text-[#64748B]">
+                          No custom supply tiles added. Click <strong className="text-[#163B5C]">⚡ Load Standard Tiles</strong> to populate the 5 standard supply & certification badges.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {productForm.b2bSupplyIndicators.map((tile, idx) => (
+                          <div
+                            key={idx}
+                            className="p-2.5 rounded-xl border border-[#E8EDF2] bg-white space-y-2 relative"
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-[#A97843]">
+                                Tile #{idx + 1}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveSupplyIndicator(idx)}
+                                className="w-6 h-6 rounded-lg text-rose-500 hover:bg-rose-50 flex items-center justify-center"
+                                title="Delete tile"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </button>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2">
+                              <div>
+                                <label className="text-[10px] text-[#64748B] block mb-0.5">Title</label>
+                                <input
+                                  type="text"
+                                  value={tile.title}
+                                  onChange={(e) =>
+                                    handleUpdateSupplyIndicator(idx, 'title', e.target.value)
+                                  }
+                                  placeholder="e.g. Farm-Sourced"
+                                  className="w-full px-2.5 py-1 rounded-lg border border-[#E8EDF2] text-xs focus:outline-none focus:border-[#ED3500]"
+                                />
+                              </div>
+                              <div>
+                                <label className="text-[10px] text-[#64748B] block mb-0.5">Subtitle</label>
+                                <input
+                                  type="text"
+                                  value={tile.subtitle}
+                                  onChange={(e) =>
+                                    handleUpdateSupplyIndicator(idx, 'subtitle', e.target.value)
+                                  }
+                                  placeholder="e.g. Raw Material"
+                                  className="w-full px-2.5 py-1 rounded-lg border border-[#E8EDF2] text-xs focus:outline-none focus:border-[#ED3500]"
+                                />
+                              </div>
+                            </div>
+                            <div>
+                              <label className="text-[10px] text-[#64748B] block mb-0.5">Icon</label>
+                              <select
+                                value={tile.icon || 'leaf'}
+                                onChange={(e) =>
+                                  handleUpdateSupplyIndicator(idx, 'icon', e.target.value)
+                                }
+                                className="w-full px-2.5 py-1 rounded-lg border border-[#E8EDF2] text-xs focus:outline-none focus:border-[#ED3500] bg-white"
+                              >
+                                {B2B_ICON_OPTIONS.map((opt) => (
+                                  <option key={opt.value} value={opt.value}>
+                                    {opt.label}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
                     )}
                   </div>
                 </div>

@@ -92,6 +92,22 @@ export async function PUT(
     if (body.coaUrl !== undefined) {
       body.coaUrl = typeof body.coaUrl === 'string' ? body.coaUrl.trim() : '';
     }
+    if (body.b2bChecklist !== undefined) {
+      body.b2bChecklist = Array.isArray(body.b2bChecklist)
+        ? body.b2bChecklist.map((item: any) => String(item).trim()).filter(Boolean)
+        : [];
+    }
+    if (body.b2bSupplyIndicators !== undefined) {
+      body.b2bSupplyIndicators = Array.isArray(body.b2bSupplyIndicators)
+        ? body.b2bSupplyIndicators
+            .map((item: any) => ({
+              title: String(item.title || '').trim(),
+              subtitle: String(item.subtitle || '').trim(),
+              icon: String(item.icon || 'leaf').trim(),
+            }))
+            .filter((item: any) => item.title || item.subtitle)
+        : [];
+    }
 
     const updatedProduct = await Product.findByIdAndUpdate(id, body, {
       new: true,

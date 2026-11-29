@@ -64,7 +64,7 @@ export async function POST(request: Request) {
     await connectToDatabase();
     const body = await request.json();
 
-    const { name, description, image, mrp, price, quantity, gst, category, variants, showOnHomepage, coaUrl } = body;
+    const { name, description, image, mrp, price, quantity, gst, category, variants, showOnHomepage, coaUrl, b2bChecklist, b2bSupplyIndicators } = body;
 
     // Validation
     if (!name || !description || !image || mrp === undefined || price === undefined || quantity === undefined || gst === undefined) {
@@ -89,6 +89,20 @@ export async function POST(request: Request) {
       discount: Number(v.mrp) > Number(v.price) ? Math.round(((Number(v.mrp) - Number(v.price)) / Number(v.mrp)) * 100) : 0,
     })) : [];
 
+    const formattedChecklist = Array.isArray(b2bChecklist)
+      ? b2bChecklist.map((item: any) => String(item).trim()).filter(Boolean)
+      : [];
+
+    const formattedSupplyIndicators = Array.isArray(b2bSupplyIndicators)
+      ? b2bSupplyIndicators
+          .map((item: any) => ({
+            title: String(item.title || '').trim(),
+            subtitle: String(item.subtitle || '').trim(),
+            icon: String(item.icon || 'leaf').trim(),
+          }))
+          .filter((item: any) => item.title || item.subtitle)
+      : [];
+
     // F-06: Optimize image payloads - convert base64 data URIs to static URLs
     const savedImageUrl = await processAndSaveImage(image, 'prod');
 
@@ -104,6 +118,8 @@ export async function POST(request: Request) {
       category: category || 'General',
       showOnHomepage: Boolean(showOnHomepage),
       coaUrl: typeof coaUrl === 'string' ? coaUrl.trim() : '',
+      b2bChecklist: formattedChecklist,
+      b2bSupplyIndicators: formattedSupplyIndicators,
       variants: formattedVariants,
     });
 

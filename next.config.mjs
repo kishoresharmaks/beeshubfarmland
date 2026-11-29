@@ -16,6 +16,15 @@ const nextConfig = {
       },
     ],
   },
+  async redirects() {
+    return [
+      {
+        source: '/login',
+        destination: '/admin/login',
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {
@@ -45,7 +54,8 @@ const nextConfig = {
             key: 'Content-Security-Policy',
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://utt.impactcdn.com https://*.posthog.com",
+              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://checkout.razorpay.com https://utt.impactcdn.com https://*.posthog.com https://*.i.posthog.com",
+              "script-src-elem 'self' 'unsafe-inline' https://checkout.razorpay.com https://utt.impactcdn.com https://*.posthog.com https://*.i.posthog.com",
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "font-src 'self' https://fonts.gstatic.com data:",
               "img-src 'self' data: blob: https:",

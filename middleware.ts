@@ -51,15 +51,17 @@ function buildCspHeader(): string {
   const scriptSrc = [
     "'self'",
     "'unsafe-inline'",
-    ...(isDev ? ["'unsafe-eval'"] : []),
+    "'unsafe-eval'",
     'https://checkout.razorpay.com',
     'https://utt.impactcdn.com',
     'https://*.posthog.com',
+    'https://*.i.posthog.com',
   ].join(' ');
 
   return [
     "default-src 'self'",
     `script-src ${scriptSrc}`,
+    "script-src-elem 'self' 'unsafe-inline' https://checkout.razorpay.com https://utt.impactcdn.com https://*.posthog.com https://*.i.posthog.com",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     "img-src 'self' data: blob: https:",
