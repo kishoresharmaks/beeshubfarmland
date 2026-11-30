@@ -85,6 +85,12 @@ export async function PUT(
     if (body.image) {
       body.image = await processAndSaveImage(body.image, 'prod');
     }
+    if (body.homepageImage !== undefined) {
+      body.homepageImage =
+        typeof body.homepageImage === 'string' && body.homepageImage.trim()
+          ? await processAndSaveImage(body.homepageImage, 'prod-home')
+          : '';
+    }
 
     if (body.brand !== undefined) {
       body.brand = typeof body.brand === 'string' ? body.brand.trim() : '';

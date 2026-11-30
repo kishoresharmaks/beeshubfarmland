@@ -20,6 +20,7 @@ export interface Product {
   slug?: string;
   description: string;
   image: string;
+  homepageImage?: string;
   mrp: number;
   price: number;
   discount: number;

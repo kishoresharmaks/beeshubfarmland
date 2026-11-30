@@ -64,7 +64,7 @@ export async function POST(request: Request) {
     await connectToDatabase();
     const body = await request.json();
 
-    const { name, description, image, mrp, price, quantity, gst, category, brand, variants, showOnHomepage, coaUrl, b2bChecklist, b2bSupplyIndicators } = body;
+    const { name, description, image, homepageImage, mrp, price, quantity, gst, category, brand, variants, showOnHomepage, coaUrl, b2bChecklist, b2bSupplyIndicators } = body;
 
     // Validation
     if (!name || !description || !image || mrp === undefined || price === undefined || quantity === undefined || gst === undefined) {
@@ -105,11 +105,16 @@ export async function POST(request: Request) {
 
     // F-06: Optimize image payloads - convert base64 data URIs to static URLs
     const savedImageUrl = await processAndSaveImage(image, 'prod');
+    const savedHomepageImageUrl =
+      typeof homepageImage === 'string' && homepageImage.trim()
+        ? await processAndSaveImage(homepageImage, 'prod-home')
+        : '';
 
     const newProduct = await Product.create({
       name,
       description,
       image: savedImageUrl,
+      homepageImage: savedHomepageImageUrl,
       mrp: numMrp,
       price: numPrice,
       discount,

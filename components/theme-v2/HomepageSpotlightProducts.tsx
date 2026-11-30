@@ -122,8 +122,16 @@ function parseStructuredDescription(rawDesc: string) {
 
 function HomepageSpotlightCard({ product }: { product: Product }) {
   const { openQuoteModal } = useStore();
-  const [imgSrc, setImgSrc] = useState(product.image || '/images/beeshub-logo.png');
+  const preferredImage =
+    (product.homepageImage && product.homepageImage.trim()) ||
+    product.image ||
+    '/images/beeshub-logo.png';
+  const [imgSrc, setImgSrc] = useState(preferredImage);
   const [descExpanded, setDescExpanded] = useState(false);
+
+  React.useEffect(() => {
+    setImgSrc(preferredImage);
+  }, [preferredImage]);
 
   const displayName = formatProductDisplayName(product.name);
   const productUrl = getProductSlugUrl(product);
@@ -329,15 +337,15 @@ function HomepageSpotlightCard({ product }: { product: Product }) {
             {/* Large Product Visual */}
             <Link
               href={productUrl}
-              className="sm:col-span-7 relative min-h-[280px] sm:min-h-[360px] rounded-2xl bg-white border border-[#E4E7E1] p-5 flex items-center justify-center overflow-hidden shadow-xs"
+              className="sm:col-span-7 relative min-h-[300px] sm:min-h-[380px] lg:min-h-[420px] rounded-2xl bg-[#F3EFE4]/50 border border-[#E4E7E1] flex items-center justify-center overflow-hidden shadow-sm"
             >
               {imgSrc ? (
                 <Image
                   src={imgSrc}
                   alt={displayName}
                   fill
-                  sizes="(max-width: 640px) 92vw, (max-width: 1024px) 50vw, 380px"
-                  className="object-contain p-4 group-hover:scale-105 transition-transform duration-500"
+                  sizes="(max-width: 640px) 92vw, (max-width: 1024px) 50vw, 420px"
+                  className="object-cover group-hover:scale-105 transition-transform duration-500"
                   onError={() => setImgSrc('/images/beeshub-logo.png')}
                 />
               ) : (

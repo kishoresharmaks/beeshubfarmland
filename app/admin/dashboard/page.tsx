@@ -72,6 +72,7 @@ interface Product {
   name: string;
   description: string;
   image: string;
+  homepageImage?: string;
   mrp: number;
   price: number;
   discount: number;
@@ -225,6 +226,7 @@ export default function AdminDashboard() {
     name: '',
     description: '',
     image: '',
+    homepageImage: '',
     mrp: '',
     price: '',
     quantity: '10',
@@ -238,6 +240,7 @@ export default function AdminDashboard() {
     variants: [] as ProductVariant[],
   });
   const [imagePreview, setImagePreview] = useState('');
+  const [homepageImagePreview, setHomepageImagePreview] = useState('');
   const [uploadingCoa, setUploadingCoa] = useState(false);
   const [coaUploadError, setCoaUploadError] = useState('');
 
@@ -834,6 +837,20 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
     }
   };
 
+  // Handle Dedicated Homepage Showcase Photo Upload & Canvas Compression
+  const handleHomepageImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      try {
+        const compressedBase64 = await compressImage(file, 1200, 0.85);
+        setProductForm((prev) => ({ ...prev, homepageImage: compressedBase64 }));
+        setHomepageImagePreview(compressedBase64);
+      } catch (err) {
+        console.error('Homepage showcase image compression failed', err);
+      }
+    }
+  };
+
   // Handle Variant Row Actions
   const handleAddVariantRow = () => {
     setProductForm((prev) => ({
@@ -986,6 +1003,7 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
       name: product.name,
       description: product.description,
       image: product.image,
+      homepageImage: product.homepageImage || '',
       mrp: String(product.mrp),
       price: String(product.price),
       quantity: String(product.quantity),
@@ -1005,6 +1023,7 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
       variants: product.variants ? product.variants.map((v) => ({ ...v })) : [],
     });
     setImagePreview(product.image);
+    setHomepageImagePreview(product.homepageImage || '');
     setCoaUploadError('');
     setProductFormError('');
     setIsAddModalOpen(true);
@@ -1017,6 +1036,7 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
       name: '',
       description: '',
       image: '',
+      homepageImage: '',
       mrp: '',
       price: '',
       quantity: '10',
@@ -1030,6 +1050,7 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
       variants: [],
     });
     setImagePreview('');
+    setHomepageImagePreview('');
     setCoaUploadError('');
     setProductFormError('');
     setIsAddModalOpen(true);
@@ -1065,6 +1086,7 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
           name: productForm.name,
           description: productForm.description,
           image: productForm.image,
+          homepageImage: productForm.homepageImage || '',
           mrp: Number(productForm.mrp),
           price: Number(productForm.price),
           quantity: Number(productForm.quantity),
@@ -3230,6 +3252,55 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
                         }`}
                       />
                     </button>
+                  </div>
+
+                  <div className="pt-3 border-t border-[#E8EDF2] space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <label className="text-xs font-bold text-[#163B5C] uppercase tracking-wider block">
+                          Homepage Showcase Photo <span className="text-[#64748B] font-normal normal-case">(Optional)</span>
+                        </label>
+                        <p className="text-[11px] text-[#64748B]">
+                          Upload a separate high-resolution photo for the Homepage Featured B2B Showcase card. Defaults to the main product image if left empty.
+                        </p>
+                      </div>
+                      {homepageImagePreview && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setProductForm((prev) => ({ ...prev, homepageImage: '' }));
+                            setHomepageImagePreview('');
+                          }}
+                          className="text-[11px] font-bold text-rose-600 hover:text-rose-700 shrink-0"
+                        >
+                          Remove Photo
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex flex-col sm:flex-row items-center gap-4">
+                      <label className="flex-1 w-full border-2 border-dashed border-[#CBD5E1] hover:border-[#ED3500] rounded-2xl p-3.5 text-center cursor-pointer bg-white transition-colors">
+                        <Upload className="w-5 h-5 text-[#ED3500] mx-auto mb-1" />
+                        <span className="text-xs font-bold text-[#163B5C] block">
+                          {homepageImagePreview ? 'Replace Homepage Photo' : 'Upload Homepage Showcase Photo'}
+                        </span>
+                        <span className="text-[10px] text-[#64748B]">PNG, JPG, WEBP up to 5MB</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleHomepageImageChange}
+                          className="hidden"
+                        />
+                      </label>
+                      {homepageImagePreview && (
+                        <div className="w-24 h-24 rounded-2xl border border-[#E8EDF2] overflow-hidden bg-[#FFF8F5] relative shrink-0">
+                          <img
+                            src={homepageImagePreview}
+                            alt="Homepage Showcase Preview"
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                      )}
+                    </div>
                   </div>
 
                   <div className="pt-3 border-t border-[#E8EDF2] space-y-2">
