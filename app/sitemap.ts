@@ -44,7 +44,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
     }));
 
-    return [...routes, ...productUrls, ...blogUrls];
+    const combined = [...routes, ...productUrls, ...blogUrls];
+    const seen = new Set<string>();
+    return combined.filter((entry) => {
+      if (seen.has(entry.url)) return false;
+      seen.add(entry.url);
+      return true;
+    });
   } catch (error) {
     console.error('Error fetching data for sitemap:', error);
     return routes;

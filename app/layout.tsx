@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     template: "%s | Bees Hub Farmland",
   },
   description:
-    "Discover farm-sourced honey, superfood powders and cold-pressed oils from Bees Hub Farmland, Tamil Nadu. Explore quality agricultural products and wholesale supply solutions.",
+    "Farm-sourced forest honey, superfood powders & cold-pressed oils from Bees Hub Farmland, Tamil Nadu. Retail & wholesale agricultural supply.",
   keywords: [
     "BEES HUB FARMLAND PRIVATE LIMITED",
     "Bees Hub Farmland",
@@ -51,7 +51,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Bees Hub Farmland | Pure Honey & Organic Products India",
     description:
-      "Discover farm-sourced honey, superfood powders and cold-pressed oils from Bees Hub Farmland, Tamil Nadu. Explore quality agricultural products and wholesale supply solutions.",
+      "Farm-sourced forest honey, superfood powders & cold-pressed oils from Bees Hub Farmland, Tamil Nadu. Retail & wholesale agricultural supply.",
     url: "https://beeshubfarmland.com",
     siteName: "BEES HUB FARMLAND PRIVATE LIMITED",
     images: [
@@ -95,7 +95,7 @@ export default function RootLayout({
               "@context": "https://schema.org",
               "@graph": [
                 {
-                  "@type": ["FoodManufacturingBusiness", "Store", "Organization"],
+                  "@type": ["Organization", "LocalBusiness", "Store"],
                   "@id": "https://beeshubfarmland.com/#organization",
                   "name": "BEES HUB FARMLAND PRIVATE LIMITED",
                   "legalName": "BEES HUB FARMLAND PRIVATE LIMITED",
