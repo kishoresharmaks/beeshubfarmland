@@ -41,6 +41,9 @@ import {
   Leaf,
   FlaskConical,
   ListChecks,
+  ArrowUp,
+  ArrowDown,
+  Info,
 } from 'lucide-react';
 import POSCounter from './components/pos/POSCounter';
 import SubscriptionTab from '@/components/licensing/SubscriptionTab';
@@ -81,6 +84,7 @@ interface Product {
   category: string;
   brand?: string;
   showOnHomepage?: boolean;
+  homepageOrder?: number;
   coaUrl?: string;
   b2bChecklist?: string[];
   b2bSupplyIndicators?: Array<{ title: string; subtitle: string; icon?: string }>;
@@ -234,6 +238,7 @@ export default function AdminDashboard() {
     category: '',
     brand: '',
     showOnHomepage: false,
+    homepageOrder: '0',
     coaUrl: '',
     b2bChecklist: [] as string[],
     b2bSupplyIndicators: [] as Array<{ title: string; subtitle: string; icon: string }>,
@@ -243,6 +248,7 @@ export default function AdminDashboard() {
   const [homepageImagePreview, setHomepageImagePreview] = useState('');
   const [uploadingCoa, setUploadingCoa] = useState(false);
   const [coaUploadError, setCoaUploadError] = useState('');
+  const [isReorderingHomepage, setIsReorderingHomepage] = useState(false);
 
   // Categories State
   const [categories, setCategories] = useState<CategoryItem[]>([]);
@@ -996,6 +1002,49 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
     }
   };
 
+  const featuredHomepageProducts = products
+    .filter((p) => Boolean(p.showOnHomepage))
+    .sort((a, b) => {
+      const orderDiff = (a.homepageOrder ?? 999) - (b.homepageOrder ?? 999);
+      if (orderDiff !== 0) return orderDiff;
+      const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      return dateB - dateA;
+    });
+
+  const handleMoveHomepageOrder = async (index: number, direction: 'up' | 'down') => {
+    const targetIndex = direction === 'up' ? index - 1 : index + 1;
+    if (targetIndex < 0 || targetIndex >= featuredHomepageProducts.length || isReorderingHomepage) {
+      return;
+    }
+
+    const reordered = [...featuredHomepageProducts];
+    const [moved] = reordered.splice(index, 1);
+    reordered.splice(targetIndex, 0, moved);
+
+    const updates = reordered
+      .map((item, idx) => ({ item, nextOrder: idx }))
+      .filter(({ item, nextOrder }) => (item.homepageOrder ?? 999) !== nextOrder);
+
+    if (updates.length === 0) return;
+
+    setIsReorderingHomepage(true);
+    try {
+      await Promise.all(
+        updates.map(({ item, nextOrder }) =>
+          fetch(`/api/products/${item._id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ homepageOrder: nextOrder }),
+          })
+        )
+      );
+      await fetchProducts();
+    } finally {
+      setIsReorderingHomepage(false);
+    }
+  };
+
   // Open Edit Product Modal
   const openEditProductModal = (product: Product) => {
     setEditingProduct(product);
@@ -1011,6 +1060,7 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
       category: product.category || (categories[0]?.name ?? ''),
       brand: product.brand || '',
       showOnHomepage: Boolean(product.showOnHomepage),
+      homepageOrder: String(product.homepageOrder ?? 0),
       coaUrl: product.coaUrl || '',
       b2bChecklist: Array.isArray(product.b2bChecklist) ? [...product.b2bChecklist] : [],
       b2bSupplyIndicators: Array.isArray(product.b2bSupplyIndicators)
@@ -1044,6 +1094,7 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
       category: categories.length > 0 ? categories[0].name : '',
       brand: '',
       showOnHomepage: false,
+      homepageOrder: '0',
       coaUrl: '',
       b2bChecklist: [],
       b2bSupplyIndicators: [],
@@ -1094,6 +1145,10 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
           category: productForm.category,
           brand: productForm.brand.trim(),
           showOnHomepage: Boolean(productForm.showOnHomepage),
+          homepageOrder:
+            productForm.homepageOrder === '' || Number.isNaN(Number(productForm.homepageOrder))
+              ? 0
+              : Number(productForm.homepageOrder),
           coaUrl: productForm.coaUrl || '',
           b2bChecklist: productForm.b2bChecklist.filter((c) => c && c.trim().length > 0),
           b2bSupplyIndicators: productForm.b2bSupplyIndicators.filter(
@@ -1636,6 +1691,73 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
                 <Plus className="w-4 h-4" /> Add Product
               </button>
             </div>
+
+            {featuredHomepageProducts.length > 0 && (
+              <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E8EDF2] shadow-sm space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-sm font-black text-[#163B5C] flex items-center gap-2">
+                      <span>Featured Homepage Order</span>
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
+                        {featuredHomepageProducts.length} Active
+                      </span>
+                    </h4>
+                    <p className="text-[11px] text-[#64748B]">
+                      Controls display sequence in the Homepage Featured B2B Showcase (lower number appears first).
+                    </p>
+                  </div>
+                  {isReorderingHomepage && (
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#ED3500]">
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      Saving order...
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  {featuredHomepageProducts.map((fp, idx) => (
+                    <div
+                      key={fp._id}
+                      className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl bg-[#FFFCFB] border border-[#E8EDF2]"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="w-6 h-6 rounded-lg bg-[#163B5C] text-white text-[11px] font-black flex items-center justify-center shrink-0">
+                          {idx + 1}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-[#163B5C] truncate">{fp.name}</div>
+                          <div className="text-[10px] text-[#64748B]">
+                            Order: {fp.homepageOrder ?? 0}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          disabled={idx === 0 || isReorderingHomepage}
+                          onClick={() => handleMoveHomepageOrder(idx, 'up')}
+                          className="p-1.5 rounded-lg border border-[#E8EDF2] bg-white text-[#163B5C] hover:bg-[#FFF8F5] hover:border-[#ED3500]/40 disabled:opacity-35 disabled:pointer-events-none transition-colors"
+                          title="Move Up"
+                          aria-label={`Move ${fp.name} up`}
+                        >
+                          <ArrowUp className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === featuredHomepageProducts.length - 1 || isReorderingHomepage}
+                          onClick={() => handleMoveHomepageOrder(idx, 'down')}
+                          className="p-1.5 rounded-lg border border-[#E8EDF2] bg-white text-[#163B5C] hover:bg-[#FFF8F5] hover:border-[#ED3500]/40 disabled:opacity-35 disabled:pointer-events-none transition-colors"
+                          title="Move Down"
+                          aria-label={`Move ${fp.name} down`}
+                        >
+                          <ArrowDown className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {loadingProducts ? (
               <div className="py-20 text-center">
@@ -2227,6 +2349,16 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
               <p className="text-xs text-[#64748B]">
                 Upload high-res banner images to display dynamically in the homepage hero section with high-performance responsive lazy loading.
               </p>
+
+              <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-amber-50/80 border border-amber-200/80 text-xs text-amber-900">
+                <Info className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                <div className="space-y-0.5">
+                  <div className="font-bold">Recommended Desktop Hero Banner Dimensions</div>
+                  <p className="text-[11px] text-amber-800">
+                    Use <strong>1920 &times; 700 px</strong> (~16:6 widescreen aspect ratio), JPG/WEBP/PNG, max <strong>5MB</strong>. Keep key text or focal subjects centered so nothing clips on mobile or ultrawide screens.
+                  </p>
+                </div>
+              </div>
 
               {bannerError && (
                 <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
@@ -3252,6 +3384,27 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
                         }`}
                       />
                     </button>
+                  </div>
+
+                  <div className="pt-3 border-t border-[#E8EDF2] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <label className="text-xs font-bold text-[#163B5C] uppercase tracking-wider block">
+                        Homepage Display Order
+                      </label>
+                      <p className="text-[11px] text-[#64748B]">
+                        Lower number appears first in the Featured Homepage Showcase (default: 0).
+                      </p>
+                    </div>
+                    <input
+                      type="number"
+                      min={0}
+                      step={1}
+                      value={productForm.homepageOrder}
+                      onChange={(e) =>
+                        setProductForm((prev) => ({ ...prev, homepageOrder: e.target.value }))
+                      }
+                      className="w-full sm:w-28 px-3.5 py-2 rounded-xl border border-[#E8EDF2] bg-white text-sm font-bold text-[#163B5C] focus:outline-none focus:border-[#ED3500]"
+                    />
                   </div>
 
                   <div className="pt-3 border-t border-[#E8EDF2] space-y-2">

@@ -98,6 +98,10 @@ export async function PUT(
     if (body.showOnHomepage !== undefined) {
       body.showOnHomepage = Boolean(body.showOnHomepage);
     }
+    if (body.homepageOrder !== undefined) {
+      const parsedOrder = Number(body.homepageOrder);
+      body.homepageOrder = Number.isFinite(parsedOrder) ? parsedOrder : 0;
+    }
     if (body.coaUrl !== undefined) {
       body.coaUrl = typeof body.coaUrl === 'string' ? body.coaUrl.trim() : '';
     }

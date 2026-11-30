@@ -390,7 +390,15 @@ function HomepageSpotlightCard({ product }: { product: Product }) {
  */
 export default function HomepageSpotlightProducts() {
   const { products } = useStore();
-  const homepageProducts = products.filter((p) => Boolean(p.showOnHomepage));
+  const homepageProducts = products
+    .filter((p) => Boolean(p.showOnHomepage))
+    .sort((a, b) => {
+      const orderDiff = (a.homepageOrder ?? 999) - (b.homepageOrder ?? 999);
+      if (orderDiff !== 0) return orderDiff;
+      const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      return dateB - dateA;
+    });
 
   if (homepageProducts.length === 0) {
     return null;

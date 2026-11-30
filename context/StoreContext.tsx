@@ -29,6 +29,7 @@ export interface Product {
   category: string;
   brand?: string;
   showOnHomepage?: boolean;
+  homepageOrder?: number;
   coaUrl?: string;
   b2bChecklist?: string[];
   b2bSupplyIndicators?: Array<{
