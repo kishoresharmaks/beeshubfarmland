@@ -122,6 +122,8 @@ const B2B_ICON_OPTIONS = [
 interface CategoryItem {
   _id: string;
   name: string;
+  showOnHomepage?: boolean;
+  homepageOrder?: number;
   createdAt: string;
 }
 
@@ -1252,6 +1254,45 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
     }
   };
 
+  // Toggle Category Show on Homepage (Featured Category Image Slider)
+  const handleToggleCategoryHomepage = async (cat: CategoryItem) => {
+    const nextVal = !Boolean(cat.showOnHomepage);
+    setCategories((prev) =>
+      prev.map((c) => (c._id === cat._id ? { ...c, showOnHomepage: nextVal } : c))
+    );
+    try {
+      const res = await fetch(`/api/categories/${cat._id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ showOnHomepage: nextVal }),
+      });
+      const data = await res.json();
+      if (!data.success) {
+        fetchCategories();
+      }
+    } catch (err) {
+      console.error('Failed to toggle category homepage visibility', err);
+      fetchCategories();
+    }
+  };
+
+  // Update Category Homepage Order
+  const handleUpdateCategoryOrder = async (catId: string, orderVal: number) => {
+    try {
+      const res = await fetch(`/api/categories/${catId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ homepageOrder: orderVal }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        fetchCategories();
+      }
+    } catch (err) {
+      console.error('Failed to update category order', err);
+    }
+  };
+
   // Delete Category
   const handleDeleteCategory = async (id: string) => {
     if (!confirm('Are you sure you want to delete this category?')) return;
@@ -1965,14 +2006,17 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
                 <p className="text-xs text-[#64748B]">Add categories above to organize your products.</p>
               </div>
             ) : (
-              <div className="bg-white rounded-2xl border border-[#E8EDF2] overflow-hidden shadow-sm max-w-2xl">
-                <div className="p-4 bg-[#FFFCFB] border-b border-[#E8EDF2] font-bold text-xs text-[#64748B] uppercase tracking-wider flex justify-between">
+              <div className="bg-white rounded-2xl border border-[#E8EDF2] overflow-hidden shadow-sm max-w-3xl">
+                <div className="p-4 bg-[#FFFCFB] border-b border-[#E8EDF2] font-bold text-xs text-[#64748B] uppercase tracking-wider flex items-center justify-between gap-4">
                   <span>Category Name</span>
-                  <span>Actions</span>
+                  <span className="flex items-center gap-6">
+                    <span>Featured Slider</span>
+                    <span>Actions</span>
+                  </span>
                 </div>
                 <div className="divide-y divide-[#E8EDF2]">
                   {categories.map((cat) => (
-                    <div key={cat._id} className="p-4 flex items-center justify-between text-sm font-semibold text-[#163B5C]">
+                    <div key={cat._id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm font-semibold text-[#163B5C]">
                       {editingCategory?._id === cat._id ? (
                         <div className="flex items-center gap-2 flex-1 pr-4">
                           <input
@@ -2004,24 +2048,58 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
                       )}
 
                       {editingCategory?._id !== cat._id && (
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-3">
+                          {Boolean(cat.showOnHomepage) && (
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-[11px] font-medium text-[#64748B]">Order</span>
+                              <input
+                                type="number"
+                                min={0}
+                                defaultValue={cat.homepageOrder ?? 0}
+                                onBlur={(e) => {
+                                  const nextOrder = Number(e.target.value) || 0;
+                                  if (nextOrder !== (cat.homepageOrder ?? 0)) {
+                                    handleUpdateCategoryOrder(cat._id, nextOrder);
+                                  }
+                                }}
+                                className="w-14 px-2 py-1 rounded-lg border border-[#E8EDF2] text-xs text-center text-[#163B5C] focus:outline-none focus:border-[#ED3500]"
+                                title="Homepage display order (lower appears first)"
+                              />
+                            </div>
+                          )}
+
                           <button
-                            onClick={() => {
-                              setEditingCategory(cat);
-                              setEditCatName(cat.name);
-                            }}
-                            className="p-1.5 rounded-lg text-purple-600 hover:bg-purple-50"
-                            title="Edit Category Name"
+                            type="button"
+                            onClick={() => handleToggleCategoryHomepage(cat)}
+                            className={`px-3 py-1.5 rounded-full text-[11px] font-bold border transition-colors ${
+                              cat.showOnHomepage
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                                : 'bg-slate-50 text-[#64748B] border-[#E8EDF2] hover:text-[#163B5C]'
+                            }`}
+                            title="Show this category as a product image slider on the homepage"
                           >
-                            <Edit className="w-4 h-4" />
+                            {cat.showOnHomepage ? '✓ Featured' : 'Feature'}
                           </button>
-                          <button
-                            onClick={() => handleDeleteCategory(cat._id)}
-                            className="p-1.5 rounded-lg text-[#64748B] hover:text-rose-600 hover:bg-rose-50"
-                            title="Delete Category"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+
+                          <div className="flex items-center gap-1">
+                            <button
+                              onClick={() => {
+                                setEditingCategory(cat);
+                                setEditCatName(cat.name);
+                              }}
+                              className="p-1.5 rounded-lg text-purple-600 hover:bg-purple-50"
+                              title="Edit Category Name"
+                            >
+                              <Edit className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteCategory(cat._id)}
+                              className="p-1.5 rounded-lg text-[#64748B] hover:text-rose-600 hover:bg-rose-50"
+                              title="Delete Category"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
                         </div>
                       )}
                     </div>

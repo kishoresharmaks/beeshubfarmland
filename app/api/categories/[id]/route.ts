@@ -49,18 +49,37 @@ export async function PUT(
 
     await connectToDatabase();
     const { id } = params;
-    const { name } = await request.json();
+    const body = await request.json();
 
-    if (!name || !name.trim()) {
+    const updateFields: Record<string, any> = {};
+    if (body.name !== undefined) {
+      if (!String(body.name).trim()) {
+        return NextResponse.json(
+          { success: false, message: 'Category name is required' },
+          { status: 400 }
+        );
+      }
+      updateFields.name = String(body.name).trim();
+    }
+    if (body.showOnHomepage !== undefined) {
+      updateFields.showOnHomepage = Boolean(body.showOnHomepage);
+    }
+    if (body.homepageOrder !== undefined) {
+      updateFields.homepageOrder = Number.isFinite(Number(body.homepageOrder))
+        ? Number(body.homepageOrder)
+        : 0;
+    }
+
+    if (Object.keys(updateFields).length === 0) {
       return NextResponse.json(
-        { success: false, message: 'Category name is required' },
+        { success: false, message: 'No fields provided to update' },
         { status: 400 }
       );
     }
 
     const updated = await Category.findByIdAndUpdate(
       id,
-      { name: name.trim() },
+      updateFields,
       { new: true }
     );
 

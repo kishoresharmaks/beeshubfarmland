@@ -6,7 +6,7 @@ import { isAuthenticatedAdmin, unauthenticatedResponse } from '@/lib/authCheck';
 export async function GET() {
   try {
     await connectToDatabase();
-    const categories = await Category.find({}).sort({ name: 1 });
+    const categories = await Category.find({}).sort({ homepageOrder: 1, name: 1 });
     return NextResponse.json({ success: true, count: categories.length, data: categories });
   } catch (error: any) {
     return NextResponse.json(
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     }
 
     await connectToDatabase();
-    const { name } = await request.json();
+    const { name, showOnHomepage, homepageOrder } = await request.json();
 
     if (!name || !name.trim()) {
       return NextResponse.json(
@@ -41,7 +41,11 @@ export async function POST(request: Request) {
       );
     }
 
-    const category = await Category.create({ name: name.trim() });
+    const category = await Category.create({
+      name: name.trim(),
+      showOnHomepage: Boolean(showOnHomepage),
+      homepageOrder: Number.isFinite(Number(homepageOrder)) ? Number(homepageOrder) : 0,
+    });
     return NextResponse.json(
       { success: true, message: 'Category created successfully', data: category },
       { status: 201 }

@@ -44,6 +44,8 @@ export interface Product {
 export interface CategoryItem {
   _id: string;
   name: string;
+  showOnHomepage?: boolean;
+  homepageOrder?: number;
 }
 
 export interface BannerItem {
