@@ -2804,8 +2804,9 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
               </form>
             </div>
 
-            {/* Product Spotlight Configuration Card */}
-            <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#E8EDF2] shadow-sm max-w-4xl">
+            {/* Product Spotlight Configuration Card (Theme V1 only) */}
+            {paymentSettings.activeTheme === 'v1' ? (
+              <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#E8EDF2] shadow-sm max-w-4xl">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-[#E8EDF2] gap-4 mb-6">
                 <div>
                   <h2 className="text-xl font-extrabold text-[#163B5C] flex items-center gap-2">
@@ -3106,7 +3107,27 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
                   )}
                 </button>
               </form>
-            </div>
+              </div>
+            ) : (
+              <div className="bg-[#FFFCFB] p-6 rounded-3xl border border-[#E8EDF2] max-w-4xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h3 className="text-sm font-extrabold text-[#163B5C] flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-[#ED3500]" />
+                    <span>Homepage Featured Showcase (Theme V2 Active)</span>
+                  </h3>
+                  <p className="text-xs text-[#64748B] mt-1">
+                    Legacy Product Spotlight Banners are only used in Theme V1. In Theme V2, featured homepage products, display order, showcase photos, and COA files are managed directly in the Products tab.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('products')}
+                  className="px-4 py-2.5 rounded-xl bg-[#163B5C] hover:bg-[#112F4A] text-white text-xs font-bold whitespace-nowrap transition-colors shrink-0"
+                >
+                  Manage Featured Products
+                </button>
+              </div>
+            )}
           </div>
         )}
 

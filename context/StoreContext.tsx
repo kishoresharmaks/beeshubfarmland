@@ -383,7 +383,9 @@ export function StoreProvider({
 
   const refetchCatalog = () => {
     fetchProducts();
-    fetchSpotlight();
+    if (settings?.activeTheme === 'v1') {
+      fetchSpotlight();
+    }
   };
 
   useEffect(() => {
@@ -391,7 +393,9 @@ export function StoreProvider({
     if (!initialData?.categories?.length) fetchCategories();
     if (!initialData?.banners?.length) fetchBanners();
     if (!initialData?.blogPosts?.length) fetchBlogs();
-    fetchSpotlight();
+    if (initialData?.settings?.activeTheme === 'v1') {
+      fetchSpotlight();
+    }
 
     if (typeof window !== 'undefined') {
       const urlParams = new URLSearchParams(window.location.search);
