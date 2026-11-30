@@ -123,31 +123,40 @@ export default function HeaderNav() {
       : [];
 
   const navLinkClass = (active: boolean) =>
-    `px-2 xl:px-2.5 py-1.5 rounded-lg text-[12.5px] xl:text-[13.5px] font-medium transition-colors whitespace-nowrap ${
+    `px-2.5 xl:px-3 py-1.5 rounded-lg text-[13px] xl:text-sm font-medium transition-colors whitespace-nowrap ${
       active
         ? 'text-[#173F2B] font-semibold bg-[#E8EFE6]'
         : 'text-[#202820] hover:text-[#173F2B] hover:bg-[#F7F4EB]'
     }`;
 
+  const mobileNavLinkClass = (active: boolean) =>
+    `block py-2.5 px-3 rounded-xl text-sm font-medium transition-colors ${
+      active
+        ? 'bg-[#E8EFE6] text-[#173F2B] font-semibold'
+        : 'text-[#202820] hover:bg-[#F7F4EB]'
+    }`;
+
+  const isShopActive = pathname === '/shop' || pathname?.startsWith('/product');
+
   return (
     <>
       <header
-        className={`sticky top-0 z-40 w-full transition-all duration-200 ${
+        className={`sticky top-0 z-40 w-full transition-colors duration-200 border-b border-[#E4E7E1] ${
           isScrolled
-            ? 'bg-white/95 backdrop-blur-md shadow-sm py-2.5 border-b border-[#E4E7E1]'
-            : 'bg-white py-3 border-b border-[#E4E7E1]'
+            ? 'bg-white/95 backdrop-blur-md shadow-sm py-2.5'
+            : 'bg-white py-3'
         }`}
       >
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 flex items-center justify-between gap-3">
+        <div className="max-w-[1240px] mx-auto px-4 sm:px-6 flex items-center justify-between gap-4">
           {/* Brand Logo */}
-          <Link href="/" className="flex items-center gap-2.5 shrink-0 group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#173F2B] rounded-lg">
+          <Link href="/" className="flex items-center gap-2.5 shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#173F2B] rounded-lg">
             <div className="relative h-9 sm:h-10 w-20 sm:w-24 rounded-lg overflow-hidden border border-[#E4E7E1] bg-white px-1.5 py-0.5 flex items-center justify-center shrink-0">
               <Image
                 src="/images/beeshub-logo.png"
                 alt="Bees Hub Farmland Logo"
                 width={160}
                 height={70}
-                className="w-full h-full object-contain group-hover:scale-105 transition-transform"
+                className="w-full h-full object-contain"
                 priority
               />
             </div>
@@ -155,14 +164,14 @@ export default function HeaderNav() {
               <span className="font-serif font-bold text-[#173F2B] text-base xl:text-lg tracking-tight leading-none">
                 Bees Hub Farmland
               </span>
-              <span className="text-[10px] font-medium text-[#6B756B] leading-none mt-1">
-                Kanyakumari · Tamil Nadu
+              <span className="text-[11px] font-medium text-[#6B756B] leading-none mt-1">
+                Kanyakumari, Tamil Nadu
               </span>
             </div>
           </Link>
 
           {/* Desktop Navigation */}
-          <nav aria-label="Primary Navigation" className="hidden lg:flex items-center gap-0.5 xl:gap-1.5">
+          <nav aria-label="Primary Navigation" className="hidden lg:flex items-center gap-1 xl:gap-1.5">
             <Link href="/" className={navLinkClass(pathname === '/')}>
               Home
             </Link>
@@ -177,12 +186,22 @@ export default function HeaderNav() {
               }}
               onMouseLeave={() => setShopDropdownOpen(false)}
             >
-              <div className="flex items-center">
+              <div
+                className={`flex items-center rounded-lg transition-colors ${
+                  isShopActive
+                    ? 'bg-[#E8EFE6] text-[#173F2B]'
+                    : 'hover:bg-[#F7F4EB]'
+                }`}
+              >
                 <Link
                   href="/shop"
-                  className={`${navLinkClass(pathname === '/shop')} flex items-center gap-1`}
+                  className={`pl-2.5 xl:pl-3 pr-1 py-1.5 text-[13px] xl:text-sm whitespace-nowrap transition-colors ${
+                    isShopActive
+                      ? 'text-[#173F2B] font-semibold'
+                      : 'font-medium text-[#202820] hover:text-[#173F2B]'
+                  }`}
                 >
-                  <span>Shop</span>
+                  Shop
                 </Link>
                 <button
                   type="button"
@@ -192,7 +211,7 @@ export default function HeaderNav() {
                     }
                     setShopDropdownOpen((prev) => !prev);
                   }}
-                  className="p-1 rounded-md text-[#6B756B] hover:text-[#173F2B] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#173F2B]"
+                  className="pr-2 pl-0.5 py-1.5 rounded-r-lg text-[#6B756B] hover:text-[#173F2B] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#173F2B]"
                   aria-expanded={shopDropdownOpen}
                   aria-haspopup="true"
                   aria-label="Toggle shop categories menu"
@@ -208,11 +227,8 @@ export default function HeaderNav() {
               {shopDropdownOpen && (
                 <div
                   role="menu"
-                  className="absolute top-full left-0 mt-1 w-[320px] bg-white rounded-2xl shadow-xl border border-[#E4E7E1] p-3 z-50"
+                  className="absolute top-full left-0 mt-1.5 w-[300px] bg-white rounded-2xl shadow-xl border border-[#E4E7E1] p-2.5 z-50"
                 >
-                  <div className="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#6B756B] border-b border-[#E4E7E1] mb-1.5">
-                    Product Categories
-                  </div>
                   <div className="space-y-1">
                     {STORE_CATEGORIES.map((cat) => (
                       <button
@@ -285,7 +301,7 @@ export default function HeaderNav() {
             >
               <ShoppingBag className="w-4 h-4" />
               {cartItemCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-[#A97843] text-white rounded-full text-[10px] font-bold flex items-center justify-center shadow-xs">
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-[#A97843] text-white rounded-full text-[10px] font-bold flex items-center justify-center shadow-sm">
                   {cartItemCount}
                 </span>
               )}
@@ -295,7 +311,7 @@ export default function HeaderNav() {
             <button
               type="button"
               onClick={() => openQuoteModal(undefined, 'WHOLESALE')}
-              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#173F2B] hover:bg-[#102E20] text-white font-semibold text-xs whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A97843]"
+              className="hidden sm:inline-flex items-center justify-center h-9 px-4 rounded-full bg-[#173F2B] hover:bg-[#102E20] text-white font-semibold text-xs whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A97843]"
             >
               <span>Request a Quote</span>
             </button>
@@ -322,7 +338,7 @@ export default function HeaderNav() {
                 <input
                   ref={searchInputRef}
                   type="text"
-                  placeholder="Search honey, superfood powders, cold-pressed oils..."
+                  placeholder="Search honey, powders, oils..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   onKeyDown={(e) => {
@@ -347,7 +363,7 @@ export default function HeaderNav() {
               <button
                 type="button"
                 onClick={handleSearchSubmit}
-                className="px-4 sm:px-5 py-2 rounded-full bg-[#173F2B] hover:bg-[#102E20] text-white text-xs font-semibold whitespace-nowrap transition-colors shrink-0"
+                className="h-9 px-4 sm:px-5 rounded-full bg-[#173F2B] hover:bg-[#102E20] text-white text-xs font-semibold whitespace-nowrap transition-colors shrink-0"
               >
                 Search
               </button>
@@ -414,7 +430,7 @@ export default function HeaderNav() {
                 </div>
               ) : (
                 <div className="text-center py-5 text-xs text-[#6B756B]">
-                  No products matching &ldquo;{searchQuery}&rdquo;. Press Search to browse our full shop.
+                  No products matching &ldquo;{searchQuery}&rdquo;.
                 </div>
               )}
             </div>
@@ -435,7 +451,7 @@ export default function HeaderNav() {
           aria-label="Mobile Navigation Drawer"
         >
           <div
-            className="fixed inset-0 bg-black/50 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm"
             onClick={() => setMobileMenuOpen(false)}
           />
 
@@ -485,6 +501,7 @@ export default function HeaderNav() {
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') handleSearchSubmit();
                     }}
+                    aria-label="Search products"
                     className="w-full bg-[#F7F4EB]/70 border border-[#E4E7E1] focus:border-[#173F2B] rounded-full pl-9 pr-8 py-2 text-xs text-[#202820] placeholder:text-[#6B756B] focus:outline-none"
                   />
                   {searchQuery && (
@@ -505,7 +522,7 @@ export default function HeaderNav() {
                 <Link
                   href="/"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block py-2.5 px-3 rounded-xl hover:bg-[#F7F4EB] text-sm font-medium text-[#202820]"
+                  className={mobileNavLinkClass(pathname === '/')}
                 >
                   Home
                 </Link>
@@ -551,49 +568,49 @@ export default function HeaderNav() {
                 <Link
                   href="/services"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block py-2.5 px-3 rounded-xl hover:bg-[#F7F4EB] text-sm font-medium text-[#202820]"
+                  className={mobileNavLinkClass(pathname === '/services')}
                 >
                   Wholesale Supply
                 </Link>
                 <Link
                   href="/private-label"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block py-2.5 px-3 rounded-xl hover:bg-[#F7F4EB] text-sm font-medium text-[#202820]"
+                  className={mobileNavLinkClass(pathname === '/private-label')}
                 >
                   Private Label
                 </Link>
                 <Link
                   href="/gift"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block py-2.5 px-3 rounded-xl hover:bg-[#F7F4EB] text-sm font-medium text-[#202820]"
+                  className={mobileNavLinkClass(pathname === '/gift')}
                 >
                   Gift Hampers
                 </Link>
                 <Link
                   href="/#our-farm"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block py-2.5 px-3 rounded-xl hover:bg-[#F7F4EB] text-sm font-medium text-[#202820]"
+                  className={mobileNavLinkClass(false)}
                 >
                   Our Farm
                 </Link>
                 <Link
                   href="/about"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block py-2.5 px-3 rounded-xl hover:bg-[#F7F4EB] text-sm font-medium text-[#202820]"
+                  className={mobileNavLinkClass(pathname === '/about')}
                 >
                   About Us
                 </Link>
                 <Link
                   href="/blog"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block py-2.5 px-3 rounded-xl hover:bg-[#F7F4EB] text-sm font-medium text-[#202820]"
+                  className={mobileNavLinkClass(pathname === '/blog')}
                 >
-                  Farm Stories &amp; Blog
+                  Farm Stories
                 </Link>
                 <Link
                   href="/contact"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block py-2.5 px-3 rounded-xl hover:bg-[#F7F4EB] text-sm font-medium text-[#202820]"
+                  className={mobileNavLinkClass(pathname === '/contact')}
                 >
                   Contact
                 </Link>
