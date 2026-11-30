@@ -76,6 +76,9 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "https://beeshubfarmland.com",
   },
+  verification: {
+    google: "RwwexATWzKYmc7e3HZVKSzThktXuab_o-nqx51wbfBo",
+  },
 };
 
 export default function RootLayout({
