@@ -27,6 +27,7 @@ export interface Product {
   quantity: number;
   gst: number;
   category: string;
+  subcategory?: string;
   brand?: string;
   showOnHomepage?: boolean;
   homepageOrder?: number;
@@ -44,6 +45,7 @@ export interface Product {
 export interface CategoryItem {
   _id: string;
   name: string;
+  parentId?: string | null;
   showOnHomepage?: boolean;
   homepageOrder?: number;
 }
@@ -557,18 +559,33 @@ export function StoreProvider({
   const cartGrandTotal = Math.round(cartSubtotal + cartGstTotal);
   const cartItemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
-  // Filtered Products (supports both raw DB category and normalized storefront categories)
+  // Filtered Products (supports raw DB category, subcategory, parent->child categories, and normalized storefront categories)
+  const selectedCatObj = categories.find(
+    (c) => c.name.trim().toLowerCase() === selectedCategory.trim().toLowerCase()
+  );
+  const childSubNames = selectedCatObj
+    ? categories
+        .filter((c) => c.parentId && String(c.parentId) === String(selectedCatObj._id))
+        .map((c) => c.name.trim().toLowerCase())
+    : [];
+
   const filteredProducts = products.filter((p) => {
     const normalizedCat = normalizeStoreCategory(p);
+    const pCat = (p.category || '').trim().toLowerCase();
+    const pSub = (p.subcategory || '').trim().toLowerCase();
+    const selLower = selectedCategory.trim().toLowerCase();
     const matchCategory =
       selectedCategory === 'All' ||
-      p.category === selectedCategory ||
-      normalizedCat === selectedCategory;
+      pCat === selLower ||
+      pSub === selLower ||
+      normalizedCat === selectedCategory ||
+      (childSubNames.length > 0 && (childSubNames.includes(pCat) || childSubNames.includes(pSub)));
     const matchSearch =
       !searchQuery.trim() ||
       (p.displayName || p.name).toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      pSub.includes(searchQuery.toLowerCase()) ||
       normalizedCat.toLowerCase().includes(searchQuery.toLowerCase());
     return matchCategory && matchSearch;
   });

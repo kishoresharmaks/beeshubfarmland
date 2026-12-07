@@ -33,6 +33,7 @@ export default function HeaderNav() {
     setSearchQuery,
     setSelectedCategory,
     products,
+    categories,
     companyConfig,
   } = useStore();
 
@@ -138,6 +139,22 @@ export default function HeaderNav() {
 
   const isShopActive = pathname === '/shop' || pathname?.startsWith('/product');
 
+  const navCategoryTree = React.useMemo(() => {
+    if (Array.isArray(categories) && categories.length > 0) {
+      const mains = categories.filter((c) => !c.parentId);
+      if (mains.length > 0) {
+        return mains.map((main) => ({
+          id: main.name,
+          label: main.name,
+          subs: categories
+            .filter((sub) => sub.parentId && String(sub.parentId) === String(main._id))
+            .map((sub) => ({ id: sub.name, label: sub.name })),
+        }));
+      }
+    }
+    return STORE_CATEGORIES.map((c) => ({ id: c.id, label: c.label, subs: [] as Array<{ id: string; label: string }> }));
+  }, [categories]);
+
   return (
     <>
       <header
@@ -227,20 +244,36 @@ export default function HeaderNav() {
               {shopDropdownOpen && (
                 <div
                   role="menu"
-                  className="absolute top-full left-0 mt-1.5 w-[300px] bg-white rounded-2xl shadow-xl border border-[#E4E7E1] p-2.5 z-50"
+                  className="absolute top-full left-0 mt-1.5 w-[320px] max-h-[75vh] overflow-y-auto bg-white rounded-2xl shadow-xl border border-[#E4E7E1] p-2.5 z-50"
                 >
                   <div className="space-y-1">
-                    {STORE_CATEGORIES.map((cat) => (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        role="menuitem"
-                        onClick={() => handleCategoryNavigate(cat.id)}
-                        className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#F7F4EB] text-xs font-medium text-[#202820] hover:text-[#173F2B] flex items-center justify-between transition-colors"
-                      >
-                        <span>{cat.label}</span>
-                        <ArrowRight className="w-3.5 h-3.5 text-[#A97843]" />
-                      </button>
+                    {navCategoryTree.map((cat) => (
+                      <div key={cat.id} className="space-y-0.5">
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => handleCategoryNavigate(cat.id)}
+                          className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#F7F4EB] text-xs font-semibold text-[#202820] hover:text-[#173F2B] flex items-center justify-between transition-colors"
+                        >
+                          <span>{cat.label}</span>
+                          <ArrowRight className="w-3.5 h-3.5 text-[#A97843]" />
+                        </button>
+                        {cat.subs.length > 0 && (
+                          <div className="pl-4 pr-2 pb-1 space-y-0.5">
+                            {cat.subs.map((sub) => (
+                              <button
+                                key={sub.id}
+                                type="button"
+                                role="menuitem"
+                                onClick={() => handleCategoryNavigate(sub.id)}
+                                className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[#F7F4EB] text-[11px] font-medium text-[#6B756B] hover:text-[#173F2B] transition-colors flex items-center justify-between"
+                              >
+                                <span>{sub.label}</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     ))}
                   </div>
                   <div className="mt-2 pt-2 border-t border-[#E4E7E1]">
@@ -263,6 +296,10 @@ export default function HeaderNav() {
 
             <Link href="/private-label" className={navLinkClass(pathname === '/private-label')}>
               Private Label
+            </Link>
+
+            <Link href="/gift" className={navLinkClass(pathname === '/gift')}>
+              Gift Hampers
             </Link>
 
             <Link href="/#our-farm" className={navLinkClass(false)}>
@@ -544,15 +581,30 @@ export default function HeaderNav() {
                   </button>
                   {mobileShopOpen && (
                     <div className="pt-2 border-t border-[#E4E7E1] space-y-1">
-                      {STORE_CATEGORIES.map((cat) => (
-                        <button
-                          key={cat.id}
-                          type="button"
-                          onClick={() => handleCategoryNavigate(cat.id)}
-                          className="w-full text-left py-1.5 px-2 rounded-lg hover:bg-white text-xs text-[#202820] hover:text-[#173F2B]"
-                        >
-                          {cat.label}
-                        </button>
+                      {navCategoryTree.map((cat) => (
+                        <div key={cat.id} className="space-y-0.5">
+                          <button
+                            type="button"
+                            onClick={() => handleCategoryNavigate(cat.id)}
+                            className="w-full text-left py-1.5 px-2 rounded-lg hover:bg-white text-xs font-semibold text-[#202820] hover:text-[#173F2B]"
+                          >
+                            {cat.label}
+                          </button>
+                          {cat.subs.length > 0 && (
+                            <div className="pl-4 space-y-0.5">
+                              {cat.subs.map((sub) => (
+                                <button
+                                  key={sub.id}
+                                  type="button"
+                                  onClick={() => handleCategoryNavigate(sub.id)}
+                                  className="w-full text-left py-1 px-2 rounded-lg hover:bg-white text-[11px] text-[#6B756B] hover:text-[#173F2B]"
+                                >
+                                  {sub.label}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
                       ))}
                       <button
                         type="button"

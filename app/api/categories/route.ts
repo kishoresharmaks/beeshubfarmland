@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     }
 
     await connectToDatabase();
-    const { name, showOnHomepage, homepageOrder } = await request.json();
+    const { name, parentId, showOnHomepage, homepageOrder } = await request.json();
 
     if (!name || !name.trim()) {
       return NextResponse.json(
@@ -33,16 +33,18 @@ export async function POST(request: Request) {
       );
     }
 
-    const existing = await Category.findOne({ name: name.trim() });
+    const normalizedParentId = parentId && String(parentId).trim() ? String(parentId).trim() : null;
+    const existing = await Category.findOne({ name: name.trim(), parentId: normalizedParentId });
     if (existing) {
       return NextResponse.json(
-        { success: false, message: 'Category already exists' },
+        { success: false, message: 'Category already exists under this parent' },
         { status: 400 }
       );
     }
 
     const category = await Category.create({
       name: name.trim(),
+      parentId: normalizedParentId,
       showOnHomepage: Boolean(showOnHomepage),
       homepageOrder: Number.isFinite(Number(homepageOrder)) ? Number(homepageOrder) : 0,
     });

@@ -102,10 +102,18 @@ export async function getServerStoreData() {
       })
     );
 
-    const categories = rawCategories.map((c: any) => ({
-      ...c,
-      _id: String(c._id),
-    }));
+    const categories = rawCategories
+      .map((c: any) => ({
+        ...c,
+        _id: String(c._id),
+        parentId: c.parentId ? String(c.parentId) : null,
+        showOnHomepage: Boolean(c.showOnHomepage),
+        homepageOrder: Number(c.homepageOrder || 0),
+      }))
+      .sort((a: any, b: any) => {
+        if (a.homepageOrder !== b.homepageOrder) return a.homepageOrder - b.homepageOrder;
+        return String(a.name || '').localeCompare(String(b.name || ''));
+      });
 
     const blogPosts = rawBlogs.map((post: any) => ({
       ...post,

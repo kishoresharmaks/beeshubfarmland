@@ -163,9 +163,24 @@ export default function FeaturedCategorySlider() {
   const sections = featuredCategories
     .map((cat) => {
       const catLower = cat.name.trim().toLowerCase();
-      const matchingProducts = products.filter(
-        (p) => (p.category || '').trim().toLowerCase() === catLower
-      );
+      const childSubNames = !cat.parentId
+        ? categories
+            .filter((sub) => sub.parentId && String(sub.parentId) === String(cat._id))
+            .map((sub) => sub.name.trim().toLowerCase())
+        : [];
+
+      const seenIds = new Set<string>();
+      const matchingProducts = products.filter((p) => {
+        const pCat = (p.category || '').trim().toLowerCase();
+        const pSub = (p.subcategory || '').trim().toLowerCase();
+        const matches =
+          pCat === catLower ||
+          pSub === catLower ||
+          (childSubNames.length > 0 && (childSubNames.includes(pCat) || childSubNames.includes(pSub)));
+        if (!matches || seenIds.has(p._id)) return false;
+        seenIds.add(p._id);
+        return true;
+      });
       return { category: cat, items: matchingProducts };
     })
     .filter((s) => s.items.length > 0);

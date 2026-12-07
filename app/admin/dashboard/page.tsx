@@ -82,6 +82,7 @@ interface Product {
   quantity: number;
   gst: number;
   category: string;
+  subcategory?: string;
   brand?: string;
   showOnHomepage?: boolean;
   homepageOrder?: number;
@@ -122,6 +123,7 @@ const B2B_ICON_OPTIONS = [
 interface CategoryItem {
   _id: string;
   name: string;
+  parentId?: string | null;
   showOnHomepage?: boolean;
   homepageOrder?: number;
   createdAt: string;
@@ -238,6 +240,7 @@ export default function AdminDashboard() {
     quantity: '10',
     gst: '0',
     category: '',
+    subcategory: '',
     brand: '',
     showOnHomepage: false,
     homepageOrder: '0',
@@ -256,6 +259,7 @@ export default function AdminDashboard() {
   const [categories, setCategories] = useState<CategoryItem[]>([]);
   const [loadingCategories, setLoadingCategories] = useState(true);
   const [newCatName, setNewCatName] = useState('');
+  const [newCatParentId, setNewCatParentId] = useState('');
   const [isSubmittingCat, setIsSubmittingCat] = useState(false);
   const [catError, setCatError] = useState('');
   const [editingCategory, setEditingCategory] = useState<CategoryItem | null>(null);
@@ -1060,6 +1064,7 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
       quantity: String(product.quantity),
       gst: String(product.gst !== undefined ? product.gst : 0),
       category: product.category || (categories[0]?.name ?? ''),
+      subcategory: product.subcategory || '',
       brand: product.brand || '',
       showOnHomepage: Boolean(product.showOnHomepage),
       homepageOrder: String(product.homepageOrder ?? 0),
@@ -1094,6 +1099,7 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
       quantity: '10',
       gst: '0',
       category: categories.length > 0 ? categories[0].name : '',
+      subcategory: '',
       brand: '',
       showOnHomepage: false,
       homepageOrder: '0',
@@ -1145,6 +1151,7 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
           quantity: Number(productForm.quantity),
           gst: Number(productForm.gst),
           category: productForm.category,
+          subcategory: productForm.subcategory.trim(),
           brand: productForm.brand.trim(),
           showOnHomepage: Boolean(productForm.showOnHomepage),
           homepageOrder:
@@ -1216,11 +1223,15 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
       const res = await fetch('/api/categories', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: newCatName.trim() }),
+        body: JSON.stringify({
+          name: newCatName.trim(),
+          parentId: newCatParentId || null,
+        }),
       });
       const data = await res.json();
       if (data.success) {
         setNewCatName('');
+        setNewCatParentId('');
         fetchCategories();
       } else {
         setCatError(data.message || 'Failed to add category');
@@ -1964,9 +1975,9 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
         {/* Categories Management View */}
         {activeTab === 'categories' && (
           <div className="space-y-6">
-            {/* Create Category Card */}
-            <div className="bg-white rounded-2xl border border-[#E8EDF2] p-6 space-y-4 shadow-sm max-w-xl">
-              <h3 className="text-lg font-bold text-[#163B5C]">Create New Category</h3>
+            {/* Create Category / Subcategory Card */}
+            <div className="bg-white rounded-2xl border border-[#E8EDF2] p-6 space-y-4 shadow-sm max-w-3xl">
+              <h3 className="text-lg font-bold text-[#163B5C]">Create Category or Subcategory</h3>
 
               {catError && (
                 <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
@@ -1974,22 +1985,37 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
                 </div>
               )}
 
-              <form onSubmit={handleAddCategory} className="flex gap-3">
+              <form onSubmit={handleAddCategory} className="grid grid-cols-1 sm:grid-cols-12 gap-3">
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Pure Honey, Organic Spices, Dried Fruits..."
+                  placeholder="e.g. Fruits Powder, Forest Honey, Banana Flour..."
                   value={newCatName}
                   onChange={(e) => setNewCatName(e.target.value)}
-                  className="flex-1 px-4 py-2.5 rounded-xl border border-[#E8EDF2] text-sm focus:outline-none focus:border-[#ED3500]"
+                  className="sm:col-span-5 px-4 py-2.5 rounded-xl border border-[#E8EDF2] text-sm focus:outline-none focus:border-[#ED3500]"
                 />
+                <select
+                  value={newCatParentId}
+                  onChange={(e) => setNewCatParentId(e.target.value)}
+                  className="sm:col-span-4 px-3.5 py-2.5 rounded-xl border border-[#E8EDF2] text-sm text-[#163B5C] bg-[#FFFCFB] focus:outline-none focus:border-[#ED3500]"
+                  aria-label="Parent Category"
+                >
+                  <option value="">Main Category (Top-Level)</option>
+                  {categories
+                    .filter((c) => !c.parentId)
+                    .map((mainCat) => (
+                      <option key={mainCat._id} value={mainCat._id}>
+                        Subcategory under: {mainCat.name}
+                      </option>
+                    ))}
+                </select>
                 <button
                   type="submit"
                   disabled={isSubmittingCat}
-                  className="px-5 py-2.5 rounded-xl bg-[#ED3500] hover:bg-[#D02E00] text-white font-bold text-xs uppercase tracking-wider shadow-md shadow-[#ED3500]/20 flex items-center gap-2"
+                  className="sm:col-span-3 px-5 py-2.5 rounded-xl bg-[#ED3500] hover:bg-[#D02E00] text-white font-bold text-xs uppercase tracking-wider shadow-md shadow-[#ED3500]/20 flex items-center justify-center gap-2"
                 >
                   {isSubmittingCat ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-                  Add Category
+                  {newCatParentId ? 'Add Subcategory' : 'Add Category'}
                 </button>
               </form>
             </div>
@@ -2015,95 +2041,125 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
                   </span>
                 </div>
                 <div className="divide-y divide-[#E8EDF2]">
-                  {categories.map((cat) => (
-                    <div key={cat._id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm font-semibold text-[#163B5C]">
-                      {editingCategory?._id === cat._id ? (
-                        <div className="flex items-center gap-2 flex-1 pr-4">
-                          <input
-                            type="text"
-                            value={editCatName}
-                            onChange={(e) => setEditCatName(e.target.value)}
-                            className="px-3 py-1.5 rounded-lg border border-[#ED3500] text-xs focus:outline-none flex-1"
-                          />
-                          <button
-                            onClick={() => handleSaveEditedCategory(cat._id)}
-                            className="p-1.5 rounded-lg bg-emerald-500 text-white text-xs font-bold hover:bg-emerald-600"
-                            title="Save Category Name"
-                          >
-                            <Check className="w-4 h-4" />
-                          </button>
-                          <button
-                            onClick={() => setEditingCategory(null)}
-                            className="p-1.5 rounded-lg bg-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-300"
-                            title="Cancel"
-                          >
-                            <X className="w-4 h-4" />
-                          </button>
-                        </div>
-                      ) : (
-                        <span className="flex items-center gap-2">
-                          <Tag className="w-4 h-4 text-[#ED3500]" />
-                          {cat.name}
-                        </span>
-                      )}
+                  {(() => {
+                    const mainCategories = categories.filter((c) => !c.parentId);
+                    const mainIds = new Set(mainCategories.map((m) => String(m._id)));
+                    const orphanSubs = categories.filter(
+                      (c) => c.parentId && !mainIds.has(String(c.parentId))
+                    );
+                    const orderedRows: Array<{ cat: CategoryItem; isSub: boolean; parentName?: string }> = [];
+                    mainCategories.forEach((main) => {
+                      orderedRows.push({ cat: main, isSub: false });
+                      categories
+                        .filter((c) => c.parentId && String(c.parentId) === String(main._id))
+                        .forEach((sub) => orderedRows.push({ cat: sub, isSub: true, parentName: main.name }));
+                    });
+                    orphanSubs.forEach((sub) => orderedRows.push({ cat: sub, isSub: true }));
 
-                      {editingCategory?._id !== cat._id && (
-                        <div className="flex items-center gap-3">
-                          {Boolean(cat.showOnHomepage) && (
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-[11px] font-medium text-[#64748B]">Order</span>
-                              <input
-                                type="number"
-                                min={0}
-                                defaultValue={cat.homepageOrder ?? 0}
-                                onBlur={(e) => {
-                                  const nextOrder = Number(e.target.value) || 0;
-                                  if (nextOrder !== (cat.homepageOrder ?? 0)) {
-                                    handleUpdateCategoryOrder(cat._id, nextOrder);
-                                  }
-                                }}
-                                className="w-14 px-2 py-1 rounded-lg border border-[#E8EDF2] text-xs text-center text-[#163B5C] focus:outline-none focus:border-[#ED3500]"
-                                title="Homepage display order (lower appears first)"
-                              />
-                            </div>
-                          )}
-
-                          <button
-                            type="button"
-                            onClick={() => handleToggleCategoryHomepage(cat)}
-                            className={`px-3 py-1.5 rounded-full text-[11px] font-bold border transition-colors ${
-                              cat.showOnHomepage
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-                                : 'bg-slate-50 text-[#64748B] border-[#E8EDF2] hover:text-[#163B5C]'
-                            }`}
-                            title="Show this category as a product image slider on the homepage"
-                          >
-                            {cat.showOnHomepage ? '✓ Featured' : 'Feature'}
-                          </button>
-
-                          <div className="flex items-center gap-1">
+                    return orderedRows.map(({ cat, isSub, parentName }) => (
+                      <div
+                        key={cat._id}
+                        className={`p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm font-semibold text-[#163B5C] ${
+                          isSub ? 'bg-[#FFFCFB] pl-8 sm:pl-10' : ''
+                        }`}
+                      >
+                        {editingCategory?._id === cat._id ? (
+                          <div className="flex items-center gap-2 flex-1 pr-4">
+                            <input
+                              type="text"
+                              value={editCatName}
+                              onChange={(e) => setEditCatName(e.target.value)}
+                              className="px-3 py-1.5 rounded-lg border border-[#ED3500] text-xs focus:outline-none flex-1"
+                            />
                             <button
-                              onClick={() => {
-                                setEditingCategory(cat);
-                                setEditCatName(cat.name);
-                              }}
-                              className="p-1.5 rounded-lg text-purple-600 hover:bg-purple-50"
-                              title="Edit Category Name"
+                              onClick={() => handleSaveEditedCategory(cat._id)}
+                              className="p-1.5 rounded-lg bg-emerald-500 text-white text-xs font-bold hover:bg-emerald-600"
+                              title="Save Category Name"
                             >
-                              <Edit className="w-4 h-4" />
+                              <Check className="w-4 h-4" />
                             </button>
                             <button
-                              onClick={() => handleDeleteCategory(cat._id)}
-                              className="p-1.5 rounded-lg text-[#64748B] hover:text-rose-600 hover:bg-rose-50"
-                              title="Delete Category"
+                              onClick={() => setEditingCategory(null)}
+                              className="p-1.5 rounded-lg bg-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-300"
+                              title="Cancel"
                             >
-                              <Trash2 className="w-4 h-4" />
+                              <X className="w-4 h-4" />
                             </button>
                           </div>
-                        </div>
-                      )}
-                    </div>
-                  ))}
+                        ) : (
+                          <span className="flex items-center gap-2 flex-wrap">
+                            {isSub ? (
+                              <>
+                                <span className="text-[#94A3B8] font-normal">↳</span>
+                                <span className="px-2 py-0.5 rounded-md bg-slate-100 text-[10px] font-bold text-[#64748B] uppercase">
+                                  Sub{parentName ? ` · ${parentName}` : ''}
+                                </span>
+                              </>
+                            ) : (
+                              <Tag className="w-4 h-4 text-[#ED3500]" />
+                            )}
+                            <span>{cat.name}</span>
+                          </span>
+                        )}
+
+                        {editingCategory?._id !== cat._id && (
+                          <div className="flex items-center gap-3">
+                            {Boolean(cat.showOnHomepage) && (
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-[11px] font-medium text-[#64748B]">Order</span>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  defaultValue={cat.homepageOrder ?? 0}
+                                  onBlur={(e) => {
+                                    const nextOrder = Number(e.target.value) || 0;
+                                    if (nextOrder !== (cat.homepageOrder ?? 0)) {
+                                      handleUpdateCategoryOrder(cat._id, nextOrder);
+                                    }
+                                  }}
+                                  className="w-14 px-2 py-1 rounded-lg border border-[#E8EDF2] text-xs text-center text-[#163B5C] focus:outline-none focus:border-[#ED3500]"
+                                  title="Homepage display order (lower appears first)"
+                                />
+                              </div>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={() => handleToggleCategoryHomepage(cat)}
+                              className={`px-3 py-1.5 rounded-full text-[11px] font-bold border transition-colors ${
+                                cat.showOnHomepage
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                                  : 'bg-slate-50 text-[#64748B] border-[#E8EDF2] hover:text-[#163B5C]'
+                              }`}
+                              title="Show this category as a product image slider on the homepage"
+                            >
+                              {cat.showOnHomepage ? '✓ Featured' : 'Feature'}
+                            </button>
+
+                            <div className="flex items-center gap-1">
+                              <button
+                                onClick={() => {
+                                  setEditingCategory(cat);
+                                  setEditCatName(cat.name);
+                                }}
+                                className="p-1.5 rounded-lg text-purple-600 hover:bg-purple-50"
+                                title="Edit Category Name"
+                              >
+                                <Edit className="w-4 h-4" />
+                              </button>
+                              <button
+                                onClick={() => handleDeleteCategory(cat._id)}
+                                className="p-1.5 rounded-lg text-[#64748B] hover:text-rose-600 hover:bg-rose-50"
+                                title="Delete Category"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ));
+                  })()}
                 </div>
               </div>
             )}
@@ -3427,31 +3483,73 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
                     ) : (
                       <select
                         value={productForm.category}
-                        onChange={(e) => setProductForm({ ...productForm, category: e.target.value })}
+                        onChange={(e) =>
+                          setProductForm({
+                            ...productForm,
+                            category: e.target.value,
+                            subcategory: '',
+                          })
+                        }
                         className="w-full px-4 py-2.5 rounded-xl border border-[#E8EDF2] text-sm focus:outline-none focus:border-[#ED3500]"
                       >
-                        {categories.map((c) => (
-                          <option key={c._id} value={c.name}>
-                            {c.name}
-                          </option>
-                        ))}
+                        {categories
+                          .filter((c) => !c.parentId)
+                          .map((c) => (
+                            <option key={c._id} value={c.name}>
+                              {c.name}
+                            </option>
+                          ))}
                       </select>
                     )}
                   </div>
                 </div>
 
-                {/* Brand Name */}
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-[#163B5C] uppercase tracking-wider">
-                    Brand Name <span className="text-[#64748B] font-normal normal-case">(Optional — shown on homepage showcase card)</span>
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. BeesHub Farmland"
-                    value={productForm.brand}
-                    onChange={(e) => setProductForm({ ...productForm, brand: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E8EDF2] text-sm focus:outline-none focus:border-[#ED3500]"
-                  />
+                {/* Subcategory & Brand Name */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-[#163B5C] uppercase tracking-wider">
+                      Subcategory <span className="text-[#64748B] font-normal normal-case">(Optional)</span>
+                    </label>
+                    {(() => {
+                      const selectedMain = categories.find(
+                        (c) => !c.parentId && c.name === productForm.category
+                      );
+                      const childSubs = selectedMain
+                        ? categories.filter(
+                            (c) => c.parentId && String(c.parentId) === String(selectedMain._id)
+                          )
+                        : [];
+                      return (
+                        <select
+                          value={productForm.subcategory}
+                          onChange={(e) =>
+                            setProductForm({ ...productForm, subcategory: e.target.value })
+                          }
+                          className="w-full px-4 py-2.5 rounded-xl border border-[#E8EDF2] text-sm focus:outline-none focus:border-[#ED3500]"
+                        >
+                          <option value="">None (Main Category Only)</option>
+                          {childSubs.map((sub) => (
+                            <option key={sub._id} value={sub.name}>
+                              {sub.name}
+                            </option>
+                          ))}
+                        </select>
+                      );
+                    })()}
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-[#163B5C] uppercase tracking-wider">
+                      Brand Name <span className="text-[#64748B] font-normal normal-case">(Optional)</span>
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. BeesHub Farmland"
+                      value={productForm.brand}
+                      onChange={(e) => setProductForm({ ...productForm, brand: e.target.value })}
+                      className="w-full px-4 py-2.5 rounded-xl border border-[#E8EDF2] text-sm focus:outline-none focus:border-[#ED3500]"
+                    />
+                  </div>
                 </div>
 
                 {/* Show on Homepage Toggle & COA Upload */}

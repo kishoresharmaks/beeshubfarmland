@@ -92,6 +92,9 @@ export async function PUT(
           : '';
     }
 
+    if (body.subcategory !== undefined) {
+      body.subcategory = typeof body.subcategory === 'string' ? body.subcategory.trim() : '';
+    }
     if (body.brand !== undefined) {
       body.brand = typeof body.brand === 'string' ? body.brand.trim() : '';
     }

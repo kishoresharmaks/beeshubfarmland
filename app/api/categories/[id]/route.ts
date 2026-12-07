@@ -24,6 +24,8 @@ export async function DELETE(
       );
     }
 
+    await Category.updateMany({ parentId: id }, { $set: { parentId: null } });
+
     return NextResponse.json({
       success: true,
       message: 'Category deleted successfully',
@@ -60,6 +62,9 @@ export async function PUT(
         );
       }
       updateFields.name = String(body.name).trim();
+    }
+    if (body.parentId !== undefined) {
+      updateFields.parentId = body.parentId && String(body.parentId).trim() ? String(body.parentId).trim() : null;
     }
     if (body.showOnHomepage !== undefined) {
       updateFields.showOnHomepage = Boolean(body.showOnHomepage);

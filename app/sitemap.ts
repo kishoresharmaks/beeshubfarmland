@@ -1,6 +1,7 @@
 import { MetadataRoute } from 'next';
 import connectToDatabase from '@/lib/db';
 import Product from '@/models/Product';
+import Category from '@/models/Category';
 import BlogPost from '@/models/BlogPost';
 import { slugifyProduct } from '@/lib/productFormatting';
 
@@ -44,7 +45,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
     }));
 
-    const combined = [...routes, ...productUrls, ...blogUrls];
+    const categories = await Category.find({}, 'name updatedAt').lean();
+    const categoryUrls: MetadataRoute.Sitemap = categories
+      .filter((cat: any) => cat.name && String(cat.name).trim())
+      .map((cat: any) => ({
+        url: `${baseUrl}/shop?category=${encodeURIComponent(String(cat.name).trim())}`,
+        lastModified: cat.updatedAt ? new Date(cat.updatedAt) : new Date(),
+        changeFrequency: 'weekly',
+        priority: 0.85,
+      }));
+
+    const combined = [...routes, ...categoryUrls, ...productUrls, ...blogUrls];
     const seen = new Set<string>();
     return combined.filter((entry) => {
       if (seen.has(entry.url)) return false;
