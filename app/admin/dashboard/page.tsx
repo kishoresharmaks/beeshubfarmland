@@ -1369,7 +1369,7 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
     (productPage - 1) * productsPerPage,
     productPage * productsPerPage
   );
-  if (isAuthChecking || !isAuthenticated) {
+  if (isAuthChecking || !isAuthenticated || (!licenseState && isLicenseChecking)) {
     return (
       <div className="min-h-screen bg-[#FFFCFB] flex flex-col items-center justify-center p-4">
         <div className="text-center space-y-3">
@@ -1377,22 +1377,9 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
             <RefreshCw className="w-6 h-6 animate-spin" />
           </div>
           <p className="text-xs font-bold text-[#163B5C] uppercase tracking-wider">
-            Verifying Admin Credentials...
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!licenseState && isLicenseChecking) {
-    return (
-      <div className="min-h-screen bg-[#FFFCFB] flex flex-col items-center justify-center p-4">
-        <div className="text-center space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-[#FFF8F5] border border-[#ED3500]/20 flex items-center justify-center mx-auto text-[#ED3500]">
-            <RefreshCw className="w-6 h-6 animate-spin" />
-          </div>
-          <p className="text-xs font-bold text-[#163B5C] uppercase tracking-wider">
-            Checking License...
+            {isAuthChecking || !isAuthenticated
+              ? 'Verifying Admin Credentials...'
+              : 'Checking License...'}
           </p>
         </div>
       </div>
