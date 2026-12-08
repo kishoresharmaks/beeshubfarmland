@@ -69,7 +69,10 @@ export async function GET(request: NextRequest) {
 
     // Try fetching live plans & Razorpay key from licensing authority server
     try {
-      const plansRes = await fetch(`${licensingServerUrl}/api/license/plans`, { cache: 'no-store' });
+      const plansRes = await fetch(`${licensingServerUrl}/api/license/plans`, {
+        cache: 'no-store',
+        signal: AbortSignal.timeout(8000),
+      });
       if (plansRes.ok) {
         const plansData = await plansRes.json();
         if (plansData.success && plansData.plans && plansData.plans.length > 0) {

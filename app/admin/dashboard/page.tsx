@@ -178,6 +178,7 @@ export default function AdminDashboard() {
     'products' | 'categories' | 'orders' | 'banners' | 'settings' | 'pos' | 'subscription' | 'wholesale' | 'blog'
   >('products');
   const [licenseState, setLicenseState] = useState<IClientLicenseState | null>(null);
+  const [isLicenseChecking, setIsLicenseChecking] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -355,6 +356,8 @@ export default function AdminDashboard() {
       }
     } catch (err) {
       console.error('Failed to fetch license status', err);
+    } finally {
+      setIsLicenseChecking(false);
     }
   };
 
@@ -1375,6 +1378,21 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<strin
           </div>
           <p className="text-xs font-bold text-[#163B5C] uppercase tracking-wider">
             Verifying Admin Credentials...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!licenseState && isLicenseChecking) {
+    return (
+      <div className="min-h-screen bg-[#FFFCFB] flex flex-col items-center justify-center p-4">
+        <div className="text-center space-y-3">
+          <div className="w-12 h-12 rounded-2xl bg-[#FFF8F5] border border-[#ED3500]/20 flex items-center justify-center mx-auto text-[#ED3500]">
+            <RefreshCw className="w-6 h-6 animate-spin" />
+          </div>
+          <p className="text-xs font-bold text-[#163B5C] uppercase tracking-wider">
+            Checking License...
           </p>
         </div>
       </div>
