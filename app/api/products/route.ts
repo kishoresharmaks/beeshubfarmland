@@ -55,14 +55,30 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  try {
-    // F-02: Require valid administrator authentication
-    if (!isAuthenticatedAdmin(request)) {
-      return unauthenticatedResponse();
-    }
+  // F-02: Require valid administrator authentication
+  if (!isAuthenticatedAdmin(request)) {
+    return unauthenticatedResponse();
+  }
 
+  let body: any;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json(
+      { success: false, message: 'Request body must be valid JSON' },
+      { status: 400 }
+    );
+  }
+
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return NextResponse.json(
+      { success: false, message: 'Request body must be a JSON object' },
+      { status: 400 }
+    );
+  }
+
+  try {
     await connectToDatabase();
-    const body = await request.json();
 
     const { name, description, image, homepageImage, mrp, price, quantity, gst, category, subcategory, brand, variants, showOnHomepage, homepageOrder, coaUrl, b2bChecklist, b2bSupplyIndicators } = body;
 
