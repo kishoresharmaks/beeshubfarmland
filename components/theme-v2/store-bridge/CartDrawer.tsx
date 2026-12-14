@@ -32,6 +32,9 @@ export default function CartDrawer() {
     cartGrandTotal,
     cartItemCount,
     setIsCheckoutOpen,
+    isSingapore,
+    formatPrice,
+    regionContact,
   } = useStore();
 
   if (!isCartOpen) return null;
@@ -40,6 +43,16 @@ export default function CartDrawer() {
     setIsCartOpen(false);
     setIsCheckoutOpen(true);
   };
+
+  const whatsappCartUrl = `${regionContact.whatsappBase}?text=${encodeURIComponent(
+    `Hello Bees Hub Farmland Team (Singapore),\n\nI would like to order these items:\n${cart
+      .map((item) => {
+        const unit = item.selectedVariant ? item.selectedVariant.price : item.product.price;
+        const unitSgd = item.selectedVariant?.priceSgd ?? item.product.priceSgd;
+        return `• ${item.product.name}${item.selectedVariant ? ` (${item.selectedVariant.name})` : ''} × ${item.quantity} (${formatPrice(unit * item.quantity, unitSgd ? unitSgd * item.quantity : undefined)})`;
+      })
+      .join('\n')}\n\nEstimated Total: ${formatPrice(cartGrandTotal)}\nPlease share PayNow / delivery details.`
+  )}`;
 
   return (
     <div
@@ -135,10 +148,12 @@ export default function CartDrawer() {
                         </span>
                       )}
                       <div className="text-xs font-black text-[#202820] mt-1">
-                        ₹{unitPrice.toLocaleString('en-IN')}{' '}
-                        <span className="text-[10px] text-[#64748B] font-normal">
-                          (+{item.product.gst || 0}% GST)
-                        </span>
+                        {formatPrice(unitPrice, item.selectedVariant?.priceSgd ?? item.product.priceSgd)}{' '}
+                        {!isSingapore && (
+                          <span className="text-[10px] text-[#64748B] font-normal">
+                            (+{item.product.gst || 0}% GST)
+                          </span>
+                        )}
                       </div>
                     </div>
 
@@ -185,25 +200,27 @@ export default function CartDrawer() {
                 <div className="flex justify-between text-[#64748B]">
                   <span>Subtotal (Base Value)</span>
                   <span className="font-bold text-[#202820]">
-                    ₹{cartSubtotal.toLocaleString('en-IN')}
+                    {formatPrice(cartSubtotal)}
                   </span>
                 </div>
                 <div className="flex justify-between text-[#64748B]">
-                  <span>Itemized GST Taxes</span>
+                  <span>{isSingapore ? 'Estimated Taxes & Handling' : 'Itemized GST Taxes'}</span>
                   <span className="font-bold text-[#202820]">
-                    +₹{cartGstTotal.toLocaleString('en-IN')}
+                    +{formatPrice(cartGstTotal)}
                   </span>
                 </div>
                 <div className="flex justify-between text-[#64748B]">
-                  <span>Nationwide Express Delivery</span>
-                  <span className="font-bold text-[#10B981]">FREE SHIPPING</span>
+                  <span>{isSingapore ? 'Singapore Courier Delivery' : 'Nationwide Express Delivery'}</span>
+                  <span className="font-bold text-[#10B981]">
+                    {isSingapore ? 'INCLUDED' : 'FREE SHIPPING'}
+                  </span>
                 </div>
                 <div className="pt-2 border-t border-[#E8EDF2] flex justify-between items-baseline">
                   <span className="font-heading font-extrabold text-sm text-[#202820]">
                     Total Payable Amount
                   </span>
                   <span className="font-heading font-black text-xl text-[#173F2B]">
-                    ₹{cartGrandTotal.toLocaleString('en-IN')}
+                    {formatPrice(cartGrandTotal)}
                   </span>
                 </div>
               </div>
@@ -212,16 +229,27 @@ export default function CartDrawer() {
                 onClick={handleProceedToCheckout}
                 className="w-full py-4 rounded-full bg-[#173F2B] hover:bg-[#102E20] text-white font-semibold text-sm shadow-md transition-colors flex items-center justify-center gap-2"
               >
-                <span>Proceed to checkout</span>
+                <span>{isSingapore ? 'Checkout with Razorpay' : 'Proceed to checkout'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
+
+              {isSingapore && (
+                <a
+                  href={whatsappCartUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full py-3 rounded-full bg-[#25D366]/15 hover:bg-[#25D366]/25 text-[#128C7E] font-semibold text-xs transition-colors flex items-center justify-center gap-2"
+                >
+                  <span>Order / PayNow Enquiry via WhatsApp</span>
+                </a>
+              )}
 
               <div className="flex items-center justify-center gap-4 text-[10px] text-[#64748B] pt-1">
                 <span className="flex items-center gap-1">
                   <ShieldCheck className="w-3 h-3 text-[#10B981]" /> 100% Secure Checkout
                 </span>
                 <span className="flex items-center gap-1">
-                  <Truck className="w-3 h-3 text-amber-500" /> GST Billing Included
+                  <Truck className="w-3 h-3 text-amber-500" /> {isSingapore ? 'Tracked SG Delivery' : 'GST Billing Included'}
                 </span>
               </div>
             </div>

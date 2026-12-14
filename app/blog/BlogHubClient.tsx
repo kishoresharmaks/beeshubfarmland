@@ -42,10 +42,16 @@ interface BlogPostSummary {
 export default function BlogHubClient({
   initialPosts = [],
   initialCategories = [],
+  region = 'IN',
 }: {
   initialPosts?: BlogPostSummary[];
   initialCategories?: string[];
+  region?: 'IN' | 'SG';
 }) {
+  const isSingapore = region === 'SG';
+  const homeHref = isSingapore ? '/sg' : '/';
+  const shopHref = isSingapore ? '/sg/shop' : '/shop';
+  const blogHref = isSingapore ? '/sg/blog' : '/blog';
   const [posts, setPosts] = useState<BlogPostSummary[]>(initialPosts);
   const [categories, setCategories] = useState<string[]>(initialCategories);
   const [selectedCategory, setSelectedCategory] = useState('ALL');
@@ -96,7 +102,7 @@ export default function BlogHubClient({
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E8EDF2] transition-all">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
           {/* Brand Logo */}
-          <Link href="/" className="flex items-center gap-3 group">
+          <Link href={homeHref} className="flex items-center gap-3 group">
             <img
               src="/images/beeshub-logo.png"
               alt="BeesHub Farmland Logo"
@@ -110,7 +116,7 @@ export default function BlogHubClient({
                 BeesHub <span className="text-[#ED3500]">Farmland</span>
               </span>
               <span className="block text-[10px] uppercase tracking-widest text-[#64748B] font-bold -mt-1">
-                Pvt Ltd
+                {isSingapore ? 'Singapore' : 'Pvt Ltd'}
               </span>
             </div>
           </Link>
@@ -118,7 +124,7 @@ export default function BlogHubClient({
           {/* Navigation Links */}
           <div className="flex items-center gap-3">
             <Link
-              href="/"
+              href={shopHref}
               className="px-4 py-2.5 rounded-full border border-[#E8EDF2] hover:border-[#163B5C]/30 text-[#163B5C] font-bold text-xs transition-all bg-white flex items-center gap-1.5"
             >
               <ShoppingBag className="w-3.5 h-3.5 text-[#ED3500]" />
@@ -126,10 +132,10 @@ export default function BlogHubClient({
             </Link>
 
             <Link
-              href="/"
+              href={homeHref}
               className="px-5 py-2.5 rounded-full bg-[#ED3500] hover:bg-[#D02E00] text-white font-extrabold text-xs uppercase tracking-wider shadow-md shadow-[#ED3500]/20 transition-all flex items-center gap-1.5"
             >
-              <span>Back to Products</span>
+              <span>Back to Home</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
@@ -331,7 +337,7 @@ export default function BlogHubClient({
                         </div>
 
                         <h4 className="font-extrabold text-sm sm:text-base text-[#163B5C] leading-snug group-hover:text-[#ED3500] transition-colors line-clamp-2">
-                          <Link href={`/blog/${post.slug}`}>{post.title}</Link>
+                          <Link href={`${blogHref}/${post.slug}`}>{post.title}</Link>
                         </h4>
 
                         <p className="text-xs text-[#64748B] line-clamp-2 leading-relaxed">{post.excerpt}</p>
@@ -340,7 +346,7 @@ export default function BlogHubClient({
                       <div className="pt-3 border-t border-[#E8EDF2]/70 flex items-center justify-between text-xs">
                         <span className="text-[11px] font-bold text-[#64748B]">{post.author}</span>
                         <Link
-                          href={`/blog/${post.slug}`}
+                          href={`${blogHref}/${post.slug}`}
                           className="font-extrabold text-[#ED3500] hover:text-[#D02E00] flex items-center gap-1 transition-colors"
                         >
                           <span>Read</span>
@@ -355,25 +361,27 @@ export default function BlogHubClient({
           </div>
         )}
 
-        {/* Wholesale & Commercial Banner */}
-        <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-[#163B5C] to-[#0E273E] text-white flex flex-col sm:flex-row items-center justify-between gap-6 shadow-xl">
-          <div className="space-y-2 text-center sm:text-left">
-            <span className="px-3 py-1 rounded-full bg-amber-400 text-[#163B5C] font-black text-[10px] uppercase tracking-wider inline-block">
-              Commercial Trade Desk
-            </span>
-            <h3 className="text-xl sm:text-2xl font-black">Need Bulk Raw Honey or Farm Spices?</h3>
-            <p className="text-xs sm:text-sm text-slate-300 max-w-xl">
-              We supply single-origin honey, turmeric, and pepper to hotels, cloud kitchens, ayurvedic brands,
-              and retail distributors. FSSAI & GST commercial billing.
-            </p>
+        {/* Wholesale & Commercial Banner (India only) */}
+        {!isSingapore && (
+          <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-[#163B5C] to-[#0E273E] text-white flex flex-col sm:flex-row items-center justify-between gap-6 shadow-xl">
+            <div className="space-y-2 text-center sm:text-left">
+              <span className="px-3 py-1 rounded-full bg-amber-400 text-[#163B5C] font-black text-[10px] uppercase tracking-wider inline-block">
+                Commercial Trade Desk
+              </span>
+              <h3 className="text-xl sm:text-2xl font-black">Need Bulk Raw Honey or Farm Spices?</h3>
+              <p className="text-xs sm:text-sm text-slate-300 max-w-xl">
+                We supply single-origin honey, turmeric, and pepper to hotels, cloud kitchens, ayurvedic brands,
+                and retail distributors. FSSAI & GST commercial billing.
+              </p>
+            </div>
+            <Link
+              href="/"
+              className="px-6 py-3 rounded-2xl bg-[#ED3500] hover:bg-[#D02E00] text-white font-extrabold text-xs uppercase tracking-wider shrink-0 shadow-lg shadow-[#ED3500]/25 transition-all"
+            >
+              Request B2B Quote
+            </Link>
           </div>
-          <Link
-            href="/"
-            className="px-6 py-3 rounded-2xl bg-[#ED3500] hover:bg-[#D02E00] text-white font-extrabold text-xs uppercase tracking-wider shrink-0 shadow-lg shadow-[#ED3500]/25 transition-all"
-          >
-            Request B2B Quote
-          </Link>
-        </div>
+        )}
       </main>
 
       {/* Footer */}
@@ -402,12 +410,12 @@ export default function BlogHubClient({
               <h4 className="font-extrabold text-sm text-[#163B5C]">Explore Farmland</h4>
               <ul className="space-y-2 text-xs text-[#64748B]">
                 <li>
-                  <Link href="/" className="hover:text-[#ED3500] transition-colors">
+                  <Link href={homeHref} className="hover:text-[#ED3500] transition-colors">
                     Storefront Catalog
                   </Link>
                 </li>
                 <li>
-                  <Link href="/blog" className="hover:text-[#ED3500] transition-colors font-bold text-[#ED3500]">
+                  <Link href={blogHref} className="hover:text-[#ED3500] transition-colors font-bold text-[#ED3500]">
                     The Farmland Journal (Blog)
                   </Link>
                 </li>

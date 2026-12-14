@@ -6,6 +6,7 @@ import StoreThemeV1 from '@/components/theme-v1/StoreThemeV1';
 import { getServerStoreData } from '@/lib/serverCatalog';
 import { formatProductDisplayName, getProductSlugUrl } from '@/lib/productFormatting';
 import { RETAIL_FAQS, WHOLESALE_FAQS } from '@/lib/faqData';
+import { buildRegionAlternates, getOrganizationGraphJsonLd } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,9 +16,7 @@ export const metadata: Metadata = {
   },
   description:
     'Farm-sourced forest honey, superfood powders & cold-pressed oils from Bees Hub Farmland, Tamil Nadu. Retail & wholesale agricultural supply.',
-  alternates: {
-    canonical: 'https://beeshubfarmland.com',
-  },
+  alternates: buildRegionAlternates('/', 'IN', true),
 };
 
 export default async function HomePage({
@@ -87,8 +86,14 @@ export default async function HomePage({
         }
       : null;
 
+  const orgJsonLd = getOrganizationGraphJsonLd('IN');
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }}
+      />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}

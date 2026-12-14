@@ -12,7 +12,7 @@ import { useStore } from '@/context/StoreContext';
  * Never invents fake publication dates or author identities.
  */
 export default function BlogStoriesSection() {
-  const { blogPosts } = useStore();
+  const { blogPosts, localePath, isSingapore } = useStore();
   const visiblePosts = Array.isArray(blogPosts) ? blogPosts.slice(0, 3) : [];
 
   if (visiblePosts.length === 0) {
@@ -31,12 +31,14 @@ export default function BlogStoriesSection() {
               Blog &amp; Farm Stories
             </h2>
             <p className="text-sm text-[#6B756B]">
-              Educational guides on honey purity, superfood processing, and regional farming practices.
+              {isSingapore
+                ? 'Educational guides on honey purity, superfood nutrition, and traditional cold-pressed oils.'
+                : 'Educational guides on honey purity, superfood processing, and regional farming practices.'}
             </p>
           </div>
 
           <Link
-            href="/blog"
+            href={localePath('/blog')}
             className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#173F2B] hover:text-[#102E20] shrink-0 group"
           >
             <span>Explore All Articles</span>
@@ -72,7 +74,7 @@ export default function BlogStoriesSection() {
                 }`}
               >
                 <Link
-                  href={`/blog/${post.slug}`}
+                  href={localePath(`/blog/${post.slug}`)}
                   className={`relative bg-[#F7F4EB] overflow-hidden shrink-0 ${
                     visiblePosts.length === 1
                       ? 'aspect-[16/10] md:aspect-auto md:w-2/5'
@@ -103,7 +105,7 @@ export default function BlogStoriesSection() {
                     </div>
 
                     <h3 className="font-serif font-semibold text-lg sm:text-xl text-[#202820] leading-snug">
-                      <Link href={`/blog/${post.slug}`} className="hover:text-[#173F2B] transition-colors">
+                      <Link href={localePath(`/blog/${post.slug}`)} className="hover:text-[#173F2B] transition-colors">
                         {post.title}
                       </Link>
                     </h3>
@@ -118,7 +120,7 @@ export default function BlogStoriesSection() {
                       {post.author || 'Bees Hub Farmland'}
                     </span>
                     <Link
-                      href={`/blog/${post.slug}`}
+                      href={localePath(`/blog/${post.slug}`)}
                       className="inline-flex items-center gap-1.5 font-semibold text-[#173F2B] hover:text-[#102E20]"
                     >
                       <span>Read Article</span>
@@ -144,7 +146,7 @@ export default function BlogStoriesSection() {
                 </p>
               </div>
               <Link
-                href="/blog"
+                href={localePath('/blog')}
                 className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[#F7F4EB] hover:bg-white text-[#102E20] font-semibold text-xs transition-colors"
               >
                 <span>Visit Blog Hub</span>

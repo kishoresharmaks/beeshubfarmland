@@ -13,13 +13,14 @@ import {
   Calendar,
 } from 'lucide-react';
 import { useStore, TrackedOrder } from '@/context/StoreContext';
+import { formatDirectCurrency } from '@/lib/regionConfig';
 
 /**
  * Public Order Tracking Modal
  * Rate-limited query against /api/orders/track without exposing customer PII.
  */
 export default function OrderTrackingModal() {
-  const { isTrackingModalOpen, setIsTrackingModalOpen } = useStore();
+  const { isTrackingModalOpen, setIsTrackingModalOpen, isSingapore, formatPrice } = useStore();
 
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
@@ -152,7 +153,7 @@ export default function OrderTrackingModal() {
                     </span>
                     <span className="text-[10px] text-[#64748B] flex items-center gap-1 mt-0.5">
                       <Calendar className="w-3 h-3" />
-                      {new Date(ord.createdAt).toLocaleDateString('en-IN', {
+                      {new Date(ord.createdAt).toLocaleDateString(isSingapore ? 'en-SG' : 'en-IN', {
                         day: 'numeric',
                         month: 'short',
                         year: 'numeric',
@@ -176,7 +177,11 @@ export default function OrderTrackingModal() {
                         <span>
                           {it.name} {it.variantName ? `(${it.variantName})` : ''} × {it.quantity}
                         </span>
-                        <span className="font-bold">₹{(it.price * it.quantity).toLocaleString('en-IN')}</span>
+                        <span className="font-bold">
+                          {(ord as any).displayCurrency === 'SGD'
+                            ? formatPrice(it.price * it.quantity)
+                            : `₹${(it.price * it.quantity).toLocaleString('en-IN')}`}
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -185,7 +190,9 @@ export default function OrderTrackingModal() {
                 <div className="pt-2 border-t border-[#E8EDF2] flex justify-between items-center text-xs">
                   <span className="text-[#64748B]">Total Amount:</span>
                   <span className="font-black text-sm text-[#202820]">
-                    ₹{ord.totalAmount?.toLocaleString('en-IN')}
+                    {(ord as any).displayCurrency === 'SGD'
+                      ? formatDirectCurrency((ord as any).displayAmount ?? ord.totalAmount, 'SGD')
+                      : `₹${ord.totalAmount?.toLocaleString('en-IN')}`}
                   </span>
                 </div>
               </div>

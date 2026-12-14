@@ -72,10 +72,7 @@ export const metadata: Metadata = {
       "Farm-sourced honey, superfood powders, cold-pressed oils, and wholesale supply solutions from Kanyakumari, Tamil Nadu.",
     images: ["/images/beeshub-pure-forest-honey-spotlight.webp"],
   },
-  metadataBase: new URL("https://beeshubfarmland.com"),
-  alternates: {
-    canonical: "https://beeshubfarmland.com",
-  },
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://beeshubfarmland.com"),
   verification: {
     google: "RwwexATWzKYmc7e3HZVKSzThktXuab_o-nqx51wbfBo",
   },
@@ -91,85 +88,6 @@ export default function RootLayout({
       <head>
         <link rel="icon" href="/favicon.png" type="image/png" />
         <link rel="apple-touch-icon" href="/favicon.png" />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@graph": [
-                {
-                  "@type": ["Organization", "LocalBusiness", "Store"],
-                  "@id": "https://beeshubfarmland.com/#organization",
-                  "name": "BEES HUB FARMLAND PRIVATE LIMITED",
-                  "legalName": "BEES HUB FARMLAND PRIVATE LIMITED",
-                  "alternateName": ["Bees Hub Farmland", "BeesHub Farmland", "BeesHub"],
-                  "url": "https://beeshubfarmland.com",
-                  "logo": {
-                    "@type": "ImageObject",
-                    "url": "https://beeshubfarmland.com/images/beeshub-logo.png",
-                    "caption": "Bees Hub Farmland Logo",
-                  },
-                  "image": "https://beeshubfarmland.com/images/beeshub-pure-forest-honey-spotlight.webp",
-                  "telephone": "+919578784431",
-                  "email": "admin@beeshubfarmland.com",
-                  "priceRange": "₹₹",
-                  "taxID": "33AAOCB0453D1Z3",
-                  "vatID": "33AAOCB0453D1Z3",
-                  "address": {
-                    "@type": "PostalAddress",
-                    "streetAddress": "Door No: 2/26-1, Muhilanvilai, Monikettipottal-Post",
-                    "addressLocality": "Nagercoil, Kanyakumari District",
-                    "addressRegion": "Tamil Nadu",
-                    "postalCode": "629501",
-                    "addressCountry": "IN",
-                  },
-                  "geo": {
-                    "@type": "GeoCoordinates",
-                    "latitude": 8.1833,
-                    "longitude": 77.4119,
-                  },
-                  "areaServed": {
-                    "@type": "Country",
-                    "name": "India",
-                  },
-                  "sameAs": [
-                    "https://www.facebook.com/Beeshubfarmland/",
-                    "https://www.instagram.com/beeshubfarmland",
-                    "https://www.youtube.com/@BeesHubFarmlandPvtLtd",
-                  ],
-                  "knowsAbout": [
-                    "Apiculture",
-                    "Pure Wild Forest Honey",
-                    "Wood Cold-Pressed Virgin Oils",
-                    "Dehydrated Nendran Banana Powder",
-                    "Red Banana Powder",
-                    "Natural Dates Powder",
-                    "Sweet Potato Powder",
-                    "Makhana Fox Nuts",
-                    "Private Label Bottling",
-                    "Wholesale Agricultural Ingredients",
-                  ],
-                },
-                {
-                  "@type": "WebSite",
-                  "@id": "https://beeshubfarmland.com/#website",
-                  "url": "https://beeshubfarmland.com",
-                  "name": "Bees Hub Farmland",
-                  "description":
-                    "Farm-sourced honey, superfood powders, cold-pressed oils, and wholesale supply solutions from Kanyakumari, Tamil Nadu.",
-                  "publisher": {
-                    "@id": "https://beeshubfarmland.com/#organization",
-                  },
-                  "potentialAction": {
-                    "@type": "SearchAction",
-                    "target": "https://beeshubfarmland.com/shop?search={search_term_string}",
-                    "query-input": "required name=search_term_string",
-                  },
-                },
-              ],
-            }),
-          }}
-        />
       </head>
       <body className="min-h-screen bg-white text-[#202820] font-sans antialiased flex flex-col justify-between">
         <PostHogInit />

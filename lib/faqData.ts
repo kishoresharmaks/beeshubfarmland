@@ -48,3 +48,26 @@ export const WHOLESALE_FAQS: FaqItem[] = [
     a: 'Yes. Bees Hub Farmland Private Limited holds an active Import Export Code (IEC: AAOCB0453D) and supports pan-India commercial freight as well as export-ready bulk supply enquiries.',
   },
 ];
+
+export const SG_RETAIL_FAQS: FaqItem[] = [
+  {
+    q: 'How do I place an order for Singapore?',
+    a: 'Browse our Singapore Shop, choose your preferred pack size, and click Add to Cart to check out in SGD via Razorpay online payment—or tap Order via WhatsApp for quick PayNow and delivery coordination.',
+  },
+  {
+    q: 'What currency and payment methods are supported in Singapore?',
+    a: 'All prices on our Singapore storefront are displayed in Singapore Dollars (SGD). You can pay online via Razorpay (credit/debit cards & international checkout) or coordinate a direct PayNow / WhatsApp order with our support desk.',
+  },
+  {
+    q: 'Are your honey and superfood powders lab-tested for purity?',
+    a: 'Yes. Every batch of our raw forest honey is screened for C3/C4 sugar adulteration via NMR spectroscopy and backed by a verifiable Certificate of Analysis (COA), ISO 22000:2018, and GMP food-safety standards.',
+  },
+  {
+    q: 'How long does delivery to Singapore take?',
+    a: 'Tracked courier dispatch to Singapore typically arrives within 5–9 working days depending on customs clearance and delivery postal code. You can monitor progress anytime via Track Order or WhatsApp support.',
+  },
+  {
+    q: 'Can I order curated wellness gift hampers in Singapore?',
+    a: 'Yes. Our Gift Hampers collection features pure forest honey, cold-pressed virgin coconut oil, and superfood packs in pine-wood keepsake chests—ideal for festive celebrations, weddings, and family gifting in Singapore.',
+  },
+];

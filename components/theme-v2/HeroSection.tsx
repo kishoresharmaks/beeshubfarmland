@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  Gift,
   Pause,
   Play,
   ShoppingBag,
@@ -26,7 +27,7 @@ const STATIC_HERO_ALT =
  * Contains the single primary H1 on the homepage.
  */
 export default function HeroSection() {
-  const { banners, openQuoteModal } = useStore();
+  const { banners, openQuoteModal, isSingapore, localePath } = useStore();
   const hasBanners = Array.isArray(banners) && banners.length > 0;
   const hasMultipleBanners = Array.isArray(banners) && banners.length > 1;
 
@@ -133,11 +134,15 @@ export default function HeroSection() {
           </div>
 
           <h1 className="font-serif font-bold text-3xl sm:text-5xl lg:text-[52px] leading-[1.12] tracking-tight text-white">
-            Farm-Sourced Honey, Superfood Powders &amp; Natural Products
+            {isSingapore
+              ? 'Pure Farm-Sourced Honey, Superfood Powders & Cold-Pressed Oils'
+              : 'Farm-Sourced Honey, Superfood Powders & Natural Products'}
           </h1>
 
           <p className="text-sm sm:text-base lg:text-lg text-[#E8EFE6] leading-relaxed max-w-xl">
-            Discover farm-sourced honey, superfood powders and cold-pressed oils from Bees Hub Farmland in Kanyakumari, Tamil Nadu. Quality-focused products for everyday customers and growing businesses.
+            {isSingapore
+              ? 'Lab-tested wild forest honey, solar-dehydrated superfood powders, and traditional wood cold-pressed oils from Kanyakumari farmlands—crafted for Singapore households.'
+              : 'Discover farm-sourced honey, superfood powders and cold-pressed oils from Bees Hub Farmland in Kanyakumari, Tamil Nadu. Quality-focused products for everyday customers and growing businesses.'}
           </p>
 
           <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
@@ -150,22 +155,44 @@ export default function HeroSection() {
               <ArrowRight className="w-4 h-4" />
             </Link>
 
-            <button
-              type="button"
-              onClick={() => openQuoteModal(undefined, 'WHOLESALE')}
-              className="px-7 py-3.5 rounded-full bg-[#A97843] hover:bg-[#936535] text-white font-semibold text-sm transition-colors inline-flex items-center justify-center gap-2 shadow-sm"
-            >
-              <Briefcase className="w-4 h-4" />
-              <span>Wholesale Enquiry</span>
-            </button>
+            {isSingapore ? (
+              <Link
+                href={localePath('/gift')}
+                className="px-7 py-3.5 rounded-full bg-[#A97843] hover:bg-[#936535] text-white font-semibold text-sm transition-colors inline-flex items-center justify-center gap-2 shadow-sm"
+              >
+                <Gift className="w-4 h-4" />
+                <span>Explore Gift Hampers</span>
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => openQuoteModal(undefined, 'WHOLESALE')}
+                className="px-7 py-3.5 rounded-full bg-[#A97843] hover:bg-[#936535] text-white font-semibold text-sm transition-colors inline-flex items-center justify-center gap-2 shadow-sm"
+              >
+                <Briefcase className="w-4 h-4" />
+                <span>Wholesale Enquiry</span>
+              </button>
+            )}
           </div>
 
           <div className="pt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[#E8EFE6]/90 border-t border-white/15">
-            <span>Direct retail packs with online &amp; COD</span>
-            <span className="hidden sm:inline text-white/30" aria-hidden="true">
-              •
-            </span>
-            <span>Bulk drums, 25kg lots &amp; private-label bottling</span>
+            {isSingapore ? (
+              <>
+                <span>Prices in SGD · Online Razorpay &amp; WhatsApp order support</span>
+                <span className="hidden sm:inline text-white/30" aria-hidden="true">
+                  •
+                </span>
+                <span>NMR &amp; C4 lab-tested purity with batch COA</span>
+              </>
+            ) : (
+              <>
+                <span>Direct retail packs with online &amp; COD</span>
+                <span className="hidden sm:inline text-white/30" aria-hidden="true">
+                  •
+                </span>
+                <span>Bulk drums, 25kg lots &amp; private-label bottling</span>
+              </>
+            )}
           </div>
         </div>
       </div>

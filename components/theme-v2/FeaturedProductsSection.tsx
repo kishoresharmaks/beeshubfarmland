@@ -82,7 +82,7 @@ export function StorefrontProductCard({
   product: Product;
   hidePrice?: boolean;
 }) {
-  const { addToCart, setQuickViewProduct, openQuoteModal } = useStore();
+  const { addToCart, setQuickViewProduct, openQuoteModal, localePath, formatPrice, isSingapore } = useStore();
   const variants = product.variants && product.variants.length > 0 ? product.variants : [];
   const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
   const [imgSrc, setImgSrc] = useState(product.image || '/images/beeshub-logo.png');
@@ -104,7 +104,7 @@ export function StorefrontProductCard({
   const displayName = formatProductDisplayName(product.name);
   const packSize = activeVariant ? extractPackSize(undefined, [activeVariant]) : extractPackSize(product.name);
   const categoryLabel = normalizeStoreCategory(product);
-  const productUrl = getProductSlugUrl(product);
+  const productUrl = localePath(getProductSlugUrl(product));
 
   return (
     <article className="bg-white rounded-2xl border border-[#E4E7E1] shadow-card hover:shadow-hover hover:border-[#173F2B]/35 transition-all duration-200 flex flex-col justify-between group">
@@ -230,11 +230,11 @@ export function StorefrontProductCard({
             ) : (
               <>
                 <span className="font-bold text-lg text-[#202820]">
-                  ₹{displayPrice.toLocaleString('en-IN')}
+                  {formatPrice(displayPrice, activeVariant?.priceSgd ?? product.priceSgd)}
                 </span>
                 {displayMrp && displayMrp > displayPrice && (
                   <span className="text-xs text-[#6B756B] line-through">
-                    ₹{displayMrp.toLocaleString('en-IN')}
+                    {formatPrice(displayMrp, activeVariant?.mrpSgd ?? product.mrpSgd)}
                   </span>
                 )}
               </>
@@ -282,7 +282,7 @@ export function StorefrontProductCard({
  * empty/error states, and View All Products CTA.
  */
 export default function FeaturedProductsSection() {
-  const { products, loadingProducts, catalogError, refetchCatalog } = useStore();
+  const { products, loadingProducts, catalogError, refetchCatalog, localePath, isSingapore } = useStore();
   const [activeTab, setActiveTab] = useState('All');
 
   const filterTabs = [
@@ -312,7 +312,9 @@ export default function FeaturedProductsSection() {
               Featured &amp; Best-Selling Products
             </h2>
             <p className="text-sm text-[#6B756B]">
-              Authentic farm-sourced honey, superfood powders, and cold-pressed oils ready for retail order or sample evaluation.
+              {isSingapore
+                ? 'Authentic farm-sourced honey, superfood powders, and cold-pressed oils ready for Singapore home delivery.'
+                : 'Authentic farm-sourced honey, superfood powders, and cold-pressed oils ready for retail order or sample evaluation.'}
             </p>
           </div>
 
@@ -395,7 +397,7 @@ export default function FeaturedProductsSection() {
         {/* View All Products CTA */}
         <div className="pt-2 flex justify-center">
           <Link
-            href="/shop"
+            href={localePath('/shop')}
             className="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-[#173F2B] hover:bg-[#102E20] text-white font-semibold text-sm transition-colors shadow-sm"
           >
             <span>View All Products</span>

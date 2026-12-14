@@ -23,6 +23,10 @@ export interface IOrder extends Document {
   subtotal: number;
   totalGst: number;
   totalAmount: number;
+  region?: 'IN' | 'SG';
+  currency?: string;
+  displayCurrency?: string;
+  displayAmount?: number;
   discountType?: 'FLAT' | 'PERCENTAGE';
   discountValue?: number;
   discountAmount?: number;
@@ -73,6 +77,10 @@ const OrderSchema: Schema = new Schema(
     subtotal: { type: Number, required: true },
     totalGst: { type: Number, required: true },
     totalAmount: { type: Number, required: true },
+    region: { type: String, enum: ['IN', 'SG'], default: 'IN', index: true },
+    currency: { type: String, default: 'INR' },
+    displayCurrency: { type: String, default: 'INR' },
+    displayAmount: { type: Number },
     discountType: { type: String, enum: ['FLAT', 'PERCENTAGE'] },
     discountValue: { type: Number, default: 0 },
     discountAmount: { type: Number, default: 0 },

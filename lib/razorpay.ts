@@ -41,12 +41,16 @@ export function getRazorpayKeys() {
  * Creates a Razorpay Order using Razorpay REST API
  */
 export async function createRazorpayOrder(options: {
-  amountInINR: number;
+  amountInINR?: number;
+  amount?: number;
+  currency?: 'INR' | 'SGD';
   receipt: string;
   notes?: Record<string, string>;
 }): Promise<IRazorpayOrderResponse> {
   const { keyId, keySecret } = getRazorpayKeys();
-  const amountInPaise = Math.round(options.amountInINR * 100);
+  const currency = options.currency || 'INR';
+  const baseAmount = options.amount ?? options.amountInINR ?? 0;
+  const amountInSubunits = Math.round(baseAmount * 100);
 
   const authHeader = 'Basic ' + Buffer.from(`${keyId}:${keySecret}`).toString('base64');
 
@@ -57,8 +61,8 @@ export async function createRazorpayOrder(options: {
       Authorization: authHeader,
     },
     body: JSON.stringify({
-      amount: amountInPaise,
-      currency: 'INR',
+      amount: amountInSubunits,
+      currency,
       receipt: options.receipt,
       payment_capture: 1,
       notes: options.notes || {},

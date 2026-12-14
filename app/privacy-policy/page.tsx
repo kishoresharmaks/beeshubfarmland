@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import PolicyPageShell from '@/components/theme-v2/PolicyPageShell';
 import { getCompanyConfig } from '@/lib/companyConfig';
+import { buildRegionAlternates } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,7 +9,7 @@ export const metadata: Metadata = {
   title: 'Privacy Policy',
   description:
     'How BEES HUB FARMLAND PRIVATE LIMITED collects and uses order, enquiry, and payment information.',
-  alternates: { canonical: 'https://beeshubfarmland.com/privacy-policy' },
+  alternates: buildRegionAlternates('/privacy-policy', 'IN', true),
 };
 
 export default function PrivacyPolicyPage() {

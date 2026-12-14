@@ -10,6 +10,7 @@ import CartDrawer from '@/components/theme-v2/store-bridge/CartDrawer';
 import CheckoutModal from '@/components/theme-v2/store-bridge/CheckoutModal';
 import OrderTrackingModal from '@/components/theme-v2/store-bridge/OrderTrackingModal';
 import QuoteModal from '@/components/theme-v2/QuoteModal';
+import { buildRegionAlternates } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,9 +18,7 @@ export const metadata: Metadata = {
   title: 'Contact & B2B Trade Desk',
   description:
     'Contact BEES HUB FARMLAND PRIVATE LIMITED in Nagercoil, Kanyakumari for retail orders, bulk wholesale supply, and private-label enquiries. Phone: +91 95787 84431.',
-  alternates: {
-    canonical: 'https://beeshubfarmland.com/contact',
-  },
+  alternates: buildRegionAlternates('/contact', 'IN', true),
 };
 
 export default async function ContactPage() {

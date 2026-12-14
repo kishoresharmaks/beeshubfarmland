@@ -5,6 +5,7 @@ import Product from '@/models/Product';
 import { fulfillOrderAtomically } from '@/lib/inventory';
 import { captureServerEvent, captureServerException } from '@/lib/posthog-server';
 import { isAuthenticatedAdmin, unauthenticatedResponse } from '@/lib/authCheck';
+import { convertInrToSgd, StoreRegion } from '@/lib/regionConfig';
 
 export async function GET(request: Request) {
   try {
@@ -35,7 +36,9 @@ export async function POST(request: Request) {
       pincode,
       items,
       paymentMethod,
+      region: rawRegion,
     } = body;
+    const region: StoreRegion = rawRegion === 'SG' ? 'SG' : 'IN';
 
     if (
       !customerName ||
@@ -55,6 +58,8 @@ export async function POST(request: Request) {
     // Authoritative Server-Side Calculation of Prices & Totals
     let subtotal = 0;
     let totalGst = 0;
+    let sgdSubtotal = 0;
+    let sgdTotalGst = 0;
     const validatedItems: any[] = [];
 
     for (const item of items) {
@@ -68,12 +73,19 @@ export async function POST(request: Request) {
       const variantName = item.variantName?.trim() || '';
 
       let unitPrice = Number(product.price) || 0;
+      let explicitSgdPrice: number | undefined =
+        typeof (product as any).priceSgd === 'number' && (product as any).priceSgd > 0
+          ? Number((product as any).priceSgd)
+          : undefined;
       if (variantName && Array.isArray(product.variants) && product.variants.length > 0) {
         const matchingVariant = product.variants.find(
           (v: any) => v.name?.trim().toLowerCase() === variantName.toLowerCase()
         );
         if (matchingVariant && matchingVariant.price !== undefined && matchingVariant.price !== null) {
           unitPrice = Number(matchingVariant.price);
+          if (typeof (matchingVariant as any).priceSgd === 'number' && (matchingVariant as any).priceSgd > 0) {
+            explicitSgdPrice = Number((matchingVariant as any).priceSgd);
+          }
         }
       }
 
@@ -94,6 +106,11 @@ export async function POST(request: Request) {
       subtotal += itemSubtotal;
       totalGst += itemGst;
 
+      const sgdUnit = convertInrToSgd(unitPrice, explicitSgdPrice);
+      const sgdItemSub = sgdUnit * requestedQty;
+      sgdSubtotal += sgdItemSub;
+      sgdTotalGst += (sgdItemSub * gstRate) / 100;
+
       validatedItems.push({
         productId: String(product._id),
         name: product.name,
@@ -108,6 +125,7 @@ export async function POST(request: Request) {
     subtotal = Math.round(subtotal);
     totalGst = Math.round(totalGst);
     const totalAmount = subtotal + totalGst;
+    const sgdTotalAmount = Math.round((sgdSubtotal + sgdTotalGst) * 100) / 100;
 
     // Collision-Safe Sequential Order ID
     const timestampSuffix = Date.now().toString().slice(-6);
@@ -120,6 +138,10 @@ export async function POST(request: Request) {
     const newOrder = await Order.create({
       orderId,
       orderType: 'ONLINE',
+      region,
+      currency: region === 'SG' ? 'SGD' : 'INR',
+      displayCurrency: region === 'SG' ? 'SGD' : 'INR',
+      displayAmount: region === 'SG' ? sgdTotalAmount : totalAmount,
       customerName: customerName.trim(),
       customerPhone: customerPhone.trim(),
       customerEmail: customerEmail?.trim() || '',

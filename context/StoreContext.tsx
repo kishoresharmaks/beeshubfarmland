@@ -1,14 +1,25 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import { CompanyConfig, getCompanyConfig } from '@/lib/companyConfig';
 import { normalizeStoreCategory } from '@/lib/productFormatting';
+import {
+  StoreRegion,
+  resolveRegionFromPath,
+  buildRegionPath,
+  formatRegionPrice,
+  convertInrToSgd,
+  getRegionContact,
+} from '@/lib/regionConfig';
 
 export interface ProductVariant {
   _id?: string;
   name: string;
   mrp: number;
   price: number;
+  mrpSgd?: number;
+  priceSgd?: number;
   quantity: number;
   discount?: number;
 }
@@ -23,6 +34,8 @@ export interface Product {
   homepageImage?: string;
   mrp: number;
   price: number;
+  mrpSgd?: number;
+  priceSgd?: number;
   discount: number;
   quantity: number;
   gst: number;
@@ -197,6 +210,14 @@ interface StoreContextType {
   quickViewProduct: Product | null;
   setQuickViewProduct: (product: Product | null) => void;
 
+  // Region & Currency Helpers
+  region: StoreRegion;
+  isSingapore: boolean;
+  localePath: (path: string) => string;
+  formatPrice: (inrAmount: number, explicitSgd?: number | null) => string;
+  convertPrice: (inrAmount: number, explicitSgd?: number | null) => number;
+  regionContact: ReturnType<typeof getRegionContact>;
+
   // Utilities
   toastMessage: string | null;
   showToast: (msg: string) => void;
@@ -216,10 +237,23 @@ export interface InitialStoreData {
 export function StoreProvider({
   children,
   initialData,
+  region: explicitRegion,
 }: {
   children: React.ReactNode;
   initialData?: InitialStoreData;
+  region?: StoreRegion;
 }) {
+  const pathname = usePathname();
+  const region: StoreRegion = explicitRegion || resolveRegionFromPath(pathname);
+  const isSingapore = region === 'SG';
+  const cartStorageKey = isSingapore ? 'beeshub_cart_sg' : 'beeshub_cart';
+  const localePath = (path: string) => buildRegionPath(path, region);
+  const formatPrice = (inrAmount: number, explicitSgd?: number | null) =>
+    formatRegionPrice(inrAmount, region, explicitSgd);
+  const convertPrice = (inrAmount: number, explicitSgd?: number | null) =>
+    isSingapore ? convertInrToSgd(inrAmount, explicitSgd) : Number(inrAmount) || 0;
+  const regionContact = getRegionContact(region);
+
   // Company Configuration
   const [companyConfig] = useState<CompanyConfig>(getCompanyConfig());
 
@@ -269,7 +303,11 @@ export function StoreProvider({
     setQuoteModalInitialProduct(productName || null);
     setQuoteModalInitialProductId(productId || null);
     setQuoteModalInitialVariant(variantName || null);
-    setQuoteModalCategory(category || 'WHOLESALE');
+    const resolvedCategory =
+      isSingapore && (!category || category === 'WHOLESALE' || category === 'PRIVATE_LABEL')
+        ? 'GENERAL'
+        : category || 'WHOLESALE';
+    setQuoteModalCategory(resolvedCategory);
     setIsQuoteModalOpen(true);
   };
   const [isTrackingModalOpen, setIsTrackingModalOpen] = useState(false);
@@ -424,7 +462,7 @@ export function StoreProvider({
   // 2. Cart Persistence (localStorage)
   useEffect(() => {
     try {
-      const savedCart = localStorage.getItem('beeshub_cart');
+      const savedCart = localStorage.getItem(cartStorageKey);
       if (savedCart) {
         const parsed = JSON.parse(savedCart);
         if (Array.isArray(parsed)) {
@@ -432,17 +470,17 @@ export function StoreProvider({
         }
       }
     } catch (e) {}
-  }, []);
+  }, [cartStorageKey]);
 
   useEffect(() => {
     try {
       if (cart.length > 0) {
-        localStorage.setItem('beeshub_cart', JSON.stringify(cart));
+        localStorage.setItem(cartStorageKey, JSON.stringify(cart));
       } else {
-        localStorage.removeItem('beeshub_cart');
+        localStorage.removeItem(cartStorageKey);
       }
     } catch (e) {}
-  }, [cart]);
+  }, [cart, cartStorageKey]);
 
   // Cart Operations
   const addToCart = (product: Product, quantityToAdd = 1, customVariant?: ProductVariant) => {
@@ -540,7 +578,7 @@ export function StoreProvider({
   const clearCart = () => {
     setCart([]);
     try {
-      localStorage.removeItem('beeshub_cart');
+      localStorage.removeItem(cartStorageKey);
     } catch (e) {}
   };
 
@@ -647,6 +685,7 @@ export function StoreProvider({
             shippingAddress: checkoutForm.shippingAddress,
             pincode: checkoutForm.pincode,
             items: itemsPayload,
+            region,
           }),
         });
 
@@ -681,7 +720,11 @@ export function StoreProvider({
           modal: {
             ondismiss: () => {
               setSubmittingOrder(false);
-              setFormError('Payment was cancelled. You can retry or switch to Cash on Delivery.');
+              setFormError(
+                isSingapore
+                  ? 'Payment was cancelled. You can retry or complete your order via WhatsApp.'
+                  : 'Payment was cancelled. You can retry or switch to Cash on Delivery.'
+              );
             },
           },
           handler: async (response: any) => {
@@ -726,6 +769,7 @@ export function StoreProvider({
         ...checkoutForm,
         paymentMethod: 'COD',
         items: itemsPayload,
+        region,
       };
 
       const res = await fetch('/api/orders', {
@@ -806,6 +850,12 @@ export function StoreProvider({
         setIsTrackingModalOpen,
         quickViewProduct,
         setQuickViewProduct,
+        region,
+        isSingapore,
+        localePath,
+        formatPrice,
+        convertPrice,
+        regionContact,
         toastMessage,
         showToast,
         refetchCatalog,

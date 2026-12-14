@@ -87,6 +87,29 @@ const BOTTOM_TRUST_ITEMS = [
   },
 ];
 
+const BOTTOM_TRUST_ITEMS_SG = [
+  {
+    icon: Users,
+    title: 'Crafted for Households,',
+    subtitle: 'Families & Wellness Gifting',
+  },
+  {
+    icon: Leaf,
+    title: 'Farm-to-Home Purity',
+    subtitle: 'Full Origin Traceability',
+  },
+  {
+    icon: Award,
+    title: 'Lab-Tested Quality',
+    subtitle: 'NMR & C4 Sugar Screen',
+  },
+  {
+    icon: Truck,
+    title: 'Singapore Delivery',
+    subtitle: 'Tracked Courier Dispatch',
+  },
+];
+
 /**
  * Parses real product description text into intro paragraphs, bullet highlights, and key:value specs
  * without inventing or altering any data.
@@ -121,7 +144,7 @@ function parseStructuredDescription(rawDesc: string) {
 }
 
 function HomepageSpotlightCard({ product }: { product: Product }) {
-  const { openQuoteModal } = useStore();
+  const { openQuoteModal, isSingapore, localePath } = useStore();
   const preferredImage =
     (product.homepageImage && product.homepageImage.trim()) ||
     product.image ||
@@ -134,7 +157,7 @@ function HomepageSpotlightCard({ product }: { product: Product }) {
   }, [preferredImage]);
 
   const displayName = formatProductDisplayName(product.name);
-  const productUrl = getProductSlugUrl(product);
+  const productUrl = localePath(getProductSlugUrl(product));
   const hasCoa = Boolean(product.coaUrl && product.coaUrl.trim());
   const coaViewUrl = product.coaUrl || '';
   const coaDownloadUrl = hasCoa
@@ -162,8 +185,17 @@ function HomepageSpotlightCard({ product }: { product: Product }) {
     displaySpecs.length > 0;
 
   const checklistItems: string[] =
-    Array.isArray(product.b2bChecklist) && product.b2bChecklist.length > 0
+    !isSingapore && Array.isArray(product.b2bChecklist) && product.b2bChecklist.length > 0
       ? product.b2bChecklist
+      : isSingapore
+      ? [
+          'Single-origin harvest from **Kanyakumari farmlands**',
+          'Zero added sugar, fillers, or preservatives',
+          'Hygienically packed for **everyday household freshness**',
+          hasCoa
+            ? 'Lab-tested with **Certificate of Analysis (COA)**'
+            : 'Batch **Certificate of Analysis (COA) verified**',
+        ]
       : [
           'Sourced from **Kanyakumari farmlands**',
           'Consistent quality & bulk availability',
@@ -175,12 +207,35 @@ function HomepageSpotlightCard({ product }: { product: Product }) {
         ];
 
   const supplyIndicators =
-    Array.isArray(product.b2bSupplyIndicators) && product.b2bSupplyIndicators.length > 0
+    !isSingapore && Array.isArray(product.b2bSupplyIndicators) && product.b2bSupplyIndicators.length > 0
       ? product.b2bSupplyIndicators.map((ind) => ({
           icon: resolveSupplyIcon(ind.icon),
           title: ind.title,
           subtitle: ind.subtitle,
         }))
+      : isSingapore
+      ? [
+          {
+            icon: Leaf,
+            title: 'Farm-Sourced',
+            subtitle: 'Single Origin',
+          },
+          {
+            icon: FlaskConical,
+            title: 'Lab Tested',
+            subtitle: hasCoa ? '(COA Available)' : '(NMR Screened)',
+          },
+          {
+            icon: Package,
+            title: 'Sealed Packs',
+            subtitle: 'Freshness Locked',
+          },
+          {
+            icon: ShieldCheck,
+            title: 'ISO & GMP',
+            subtitle: 'Quality Assured',
+          },
+        ]
       : [
           {
             icon: Leaf,
@@ -220,10 +275,12 @@ function HomepageSpotlightCard({ product }: { product: Product }) {
               <Leaf className="w-3.5 h-3.5" />
               <span>Featured Product</span>
             </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F4EAD8] text-[#8F6230] text-xs font-semibold">
-              <Building2 className="w-3.5 h-3.5" />
-              <span>B2B Supply</span>
-            </span>
+            {!isSingapore && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F4EAD8] text-[#8F6230] text-xs font-semibold">
+                <Building2 className="w-3.5 h-3.5" />
+                <span>B2B Supply</span>
+              </span>
+            )}
           </div>
 
           {/* Product Title & Structured Description */}
@@ -307,16 +364,26 @@ function HomepageSpotlightCard({ product }: { product: Product }) {
             ))}
           </ul>
 
-          {/* Primary B2B Actions */}
+          {/* Primary Actions */}
           <div className="pt-2 flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={() => openQuoteModal(product.name, 'WHOLESALE', product._id)}
-              className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#173F2B] hover:bg-[#102E20] text-white text-xs sm:text-sm font-semibold transition-colors shadow-xs"
-            >
-              <Truck className="w-4 h-4 shrink-0" />
-              <span>Request Bulk Quote</span>
-            </button>
+            {isSingapore ? (
+              <Link
+                href={productUrl}
+                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#173F2B] hover:bg-[#102E20] text-white text-xs sm:text-sm font-semibold transition-colors shadow-xs"
+              >
+                <Package className="w-4 h-4 shrink-0" />
+                <span>View &amp; Buy Product</span>
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => openQuoteModal(product.name, 'WHOLESALE', product._id)}
+                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#173F2B] hover:bg-[#102E20] text-white text-xs sm:text-sm font-semibold transition-colors shadow-xs"
+              >
+                <Truck className="w-4 h-4 shrink-0" />
+                <span>Request Bulk Quote</span>
+              </button>
+            )}
 
             {hasCoa && (
               <a
@@ -389,7 +456,8 @@ function HomepageSpotlightCard({ product }: { product: Product }) {
  * Renders only real products with `showOnHomepage === true` toggled in Admin.
  */
 export default function HomepageSpotlightProducts() {
-  const { products } = useStore();
+  const { products, isSingapore } = useStore();
+  const trustItems = isSingapore ? BOTTOM_TRUST_ITEMS_SG : BOTTOM_TRUST_ITEMS;
   const homepageProducts = products
     .filter((p) => Boolean(p.showOnHomepage))
     .sort((a, b) => {
@@ -414,13 +482,15 @@ export default function HomepageSpotlightProducts() {
         {/* Section Header */}
         <div className="space-y-3 max-w-3xl">
           <span className="inline-flex items-center px-3.5 py-1 rounded-full bg-[#E8EFE6] border border-[#173F2B]/15 text-[11px] font-bold uppercase tracking-wider text-[#173F2B]">
-            B2B Supply &bull; Quality Assured
+            {isSingapore ? 'Farm-Direct • Lab Tested' : 'B2B Supply • Quality Assured'}
           </span>
           <h2 className="font-serif font-bold text-2xl sm:text-3xl lg:text-4xl text-[#202820] tracking-tight leading-tight">
             Featured Farm Harvest &amp; Lab COA
           </h2>
           <p className="text-sm sm:text-[15px] text-[#555F55] leading-relaxed">
-            A certified, traceable farm product sourced from our Kanyakumari farms, processed with care and backed by a Certificate of Analysis (COA) for business buyers.
+            {isSingapore
+              ? 'Certified, traceable farm produce from our Kanyakumari farmlands, packed fresh and backed by a verifiable Certificate of Analysis (COA) for Singapore homes.'
+              : 'A certified, traceable farm product sourced from our Kanyakumari farms, processed with care and backed by a Certificate of Analysis (COA) for business buyers.'}
           </p>
         </div>
 
@@ -431,10 +501,10 @@ export default function HomepageSpotlightProducts() {
           ))}
         </div>
 
-        {/* Bottom B2B Trust Strip */}
+        {/* Bottom Trust Strip */}
         <div className="rounded-2xl bg-[#FBF9F4] border border-[#E4E7E1] px-5 py-4 sm:px-7 sm:py-5 shadow-2xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6 lg:divide-x lg:divide-[#E4E7E1]">
-            {BOTTOM_TRUST_ITEMS.map((item, idx) => {
+            {trustItems.map((item, idx) => {
               const Icon = item.icon;
               return (
                 <div

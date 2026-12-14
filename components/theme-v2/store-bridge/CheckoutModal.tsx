@@ -18,6 +18,7 @@ import {
   MessageCircle,
 } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
+import { formatDirectCurrency } from '@/lib/regionConfig';
 
 /**
  * Modern 2-Step Checkout Modal
@@ -43,6 +44,9 @@ export default function CheckoutModal() {
     cartGstTotal,
     settings,
     companyConfig,
+    isSingapore,
+    formatPrice,
+    regionContact,
   } = useStore();
 
   const [checkoutStep, setCheckoutStep] = useState<1 | 2>(1);
@@ -82,13 +86,22 @@ export default function CheckoutModal() {
     }
 
     const cleanPhone = checkoutForm.customerPhone.replace(/\D/g, '');
-    if (cleanPhone.length < 10) {
-      setFormError('Please enter a valid 10-digit mobile number.');
+    const minPhoneLen = isSingapore ? 8 : 10;
+    if (cleanPhone.length < minPhoneLen) {
+      setFormError(
+        isSingapore
+          ? 'Please enter a valid 8-digit Singapore mobile number.'
+          : 'Please enter a valid 10-digit mobile number.'
+      );
       return;
     }
 
     if (checkoutForm.pincode.trim().length !== 6) {
-      setFormError('Please enter a valid 6-digit delivery pincode.');
+      setFormError(
+        isSingapore
+          ? 'Please enter a valid 6-digit Singapore postal code.'
+          : 'Please enter a valid 6-digit delivery pincode.'
+      );
       return;
     }
 
@@ -96,13 +109,14 @@ export default function CheckoutModal() {
   };
 
   const isOnlineAvailable = settings.enableOnlinePayment ?? settings.enableUPI ?? true;
-  const isCodAvailable = settings.enableCOD ?? true;
+  const isCodAvailable = !isSingapore && (settings.enableCOD ?? true);
 
-  const cleanStorePhone = companyConfig.phone.replace(/\D/g, '') || '9578784431';
   const getWhatsAppSupportUrl = (order: any) => {
-    if (!order) return `https://wa.me/91${cleanStorePhone}`;
+    if (!order) return regionContact.whatsappBase;
+    const ordCurrency: 'INR' | 'SGD' = order.displayCurrency === 'SGD' ? 'SGD' : 'INR';
+    const ordTotal = order.displayAmount ?? order.totalAmount ?? 0;
     const itemsList = order.items
-      ? order.items.map((it: any) => `• ${it.name} x ${it.quantity} (₹${(it.price * it.quantity).toLocaleString('en-IN')})`).join('\n')
+      ? order.items.map((it: any) => `• ${it.name} x ${it.quantity} (${formatPrice(it.price * it.quantity)})`).join('\n')
       : '';
 
     const text = `Hello BeesHub Farmland Team,
@@ -117,11 +131,36 @@ I need support regarding my order:
 *Items Ordered:*
 ${itemsList}
 
-*Total Amount:* ₹${order.totalAmount ? order.totalAmount.toLocaleString('en-IN') : 0}
+*Total Amount:* ${formatDirectCurrency(ordTotal, ordCurrency)}
 *Payment:* ${order.paymentMethod} (${order.paymentStatus})
 *Status:* ${order.status}`;
 
-    return `https://wa.me/91${cleanStorePhone}?text=${encodeURIComponent(text)}`;
+    return `${regionContact.whatsappBase}?text=${encodeURIComponent(text)}`;
+  };
+
+  const getWhatsAppDirectOrderUrl = () => {
+    const itemsList = cart
+      .map((item) => {
+        const unit = item.selectedVariant ? item.selectedVariant.price : item.product.price;
+        return `• ${item.product.name}${item.selectedVariant ? ` (${item.selectedVariant.name})` : ''} × ${item.quantity} (${formatPrice(unit * item.quantity)})`;
+      })
+      .join('\n');
+
+    const text = `Hello BeesHub Farmland Singapore Desk,
+
+I would like to place a Singapore order (PayNow / Enquiry):
+
+*Name:* ${checkoutForm.customerName}
+*Phone:* ${checkoutForm.customerPhone}
+*Email:* ${checkoutForm.customerEmail}
+*Address:* ${checkoutForm.shippingAddress} - Singapore ${checkoutForm.pincode}
+
+*Items:*
+${itemsList}
+
+*Estimated Total:* ${formatPrice(cartGrandTotal)}`;
+
+    return `${regionContact.whatsappBase}?text=${encodeURIComponent(text)}`;
   };
 
   return (
@@ -155,7 +194,9 @@ ${itemsList}
                 Secure Storefront Checkout
               </h3>
               <p className="text-xs text-slate-300">
-                Total Payable: <strong className="text-amber-300">₹{cartGrandTotal.toLocaleString('en-IN')}</strong> (Free Shipping)
+                Total Payable:{' '}
+                <strong className="text-amber-300">{formatPrice(cartGrandTotal)}</strong>{' '}
+                ({isSingapore ? 'Singapore Delivery' : 'Free Shipping'})
               </p>
             </div>
           </div>
@@ -218,7 +259,12 @@ ${itemsList}
                 </div>
                 <div className="flex justify-between text-[#64748B]">
                   <span>Total Amount Paid/Payable:</span>
-                  <span className="font-bold text-[#202820]">₹{orderSuccess.totalAmount?.toLocaleString('en-IN')}</span>
+                  <span className="font-bold text-[#202820]">
+                    {formatDirectCurrency(
+                      orderSuccess.displayAmount ?? orderSuccess.totalAmount ?? 0,
+                      orderSuccess.displayCurrency === 'SGD' ? 'SGD' : 'INR'
+                    )}
+                  </span>
                 </div>
                 <div className="flex justify-between text-[#64748B]">
                   <span>Shipping Destination:</span>
@@ -279,14 +325,14 @@ ${itemsList}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-extrabold text-[#202820] mb-1">
-                    Mobile Phone (10 Digits) *
+                    {isSingapore ? 'Mobile Phone (+65 / 8+ Digits) *' : 'Mobile Phone (10 Digits) *'}
                   </label>
                   <div className="relative">
                     <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
                     <input
                       type="tel"
                       required
-                      placeholder="e.g. 9876543210"
+                      placeholder={isSingapore ? 'e.g. +65 9123 4567' : 'e.g. 9876543210'}
                       value={checkoutForm.customerPhone}
                       onChange={(e) => setCheckoutForm({ ...checkoutForm, customerPhone: e.target.value })}
                       className="w-full pl-9 pr-3 py-2.5 bg-[#FFFCFB] border border-[#E8EDF2] rounded-xl text-xs text-[#202820] focus:outline-none focus:border-[#173F2B]"
@@ -303,7 +349,7 @@ ${itemsList}
                     <input
                       type="email"
                       required
-                      placeholder="e.g. suresh@example.com"
+                      placeholder="e.g. name@example.com"
                       value={checkoutForm.customerEmail}
                       onChange={(e) => setCheckoutForm({ ...checkoutForm, customerEmail: e.target.value })}
                       className="w-full pl-9 pr-3 py-2.5 bg-[#FFFCFB] border border-[#E8EDF2] rounded-xl text-xs text-[#202820] focus:outline-none focus:border-[#173F2B]"
@@ -314,14 +360,20 @@ ${itemsList}
 
               <div>
                 <label className="block text-xs font-extrabold text-[#202820] mb-1">
-                  Complete Shipping Address (Door No, Street, Landmark) *
+                  {isSingapore
+                    ? 'Complete Singapore Delivery Address (Blk, Street, Unit No) *'
+                    : 'Complete Shipping Address (Door No, Street, Landmark) *'}
                 </label>
                 <div className="relative">
                   <MapPin className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
                   <textarea
                     rows={2}
                     required
-                    placeholder="e.g. Door No. 42, 2nd Cross, Anna Nagar, Near Temple"
+                    placeholder={
+                      isSingapore
+                        ? 'e.g. Blk 123 Tampines Street 11, #04-12'
+                        : 'e.g. Door No. 42, 2nd Cross, Anna Nagar, Near Temple'
+                    }
                     value={checkoutForm.shippingAddress}
                     onChange={(e) => setCheckoutForm({ ...checkoutForm, shippingAddress: e.target.value })}
                     className="w-full pl-9 pr-3 py-2 bg-[#FFFCFB] border border-[#E8EDF2] rounded-xl text-xs text-[#202820] focus:outline-none focus:border-[#173F2B]"
@@ -331,13 +383,13 @@ ${itemsList}
 
               <div>
                 <label className="block text-xs font-extrabold text-[#202820] mb-1">
-                  Delivery Pincode (6 Digits) *
+                  {isSingapore ? 'Singapore Postal Code (6 Digits) *' : 'Delivery Pincode (6 Digits) *'}
                 </label>
                 <input
                   type="text"
                   required
                   maxLength={6}
-                  placeholder="e.g. 600040"
+                  placeholder={isSingapore ? 'e.g. 520123' : 'e.g. 600040'}
                   value={checkoutForm.pincode}
                   onChange={(e) => setCheckoutForm({ ...checkoutForm, pincode: e.target.value })}
                   className="w-full px-3 py-2.5 bg-[#FFFCFB] border border-[#E8EDF2] rounded-xl text-xs text-[#202820] focus:outline-none focus:border-[#173F2B]"
@@ -368,19 +420,21 @@ ${itemsList}
               <div className="p-4 rounded-2xl bg-[#FFFCFB] border border-[#E8EDF2] space-y-1.5 text-xs">
                 <div className="flex justify-between font-bold text-[#202820]">
                   <span>Items Total ({cart.length} unique)</span>
-                  <span>₹{cartSubtotal.toLocaleString('en-IN')}</span>
+                  <span>{formatPrice(cartSubtotal)}</span>
                 </div>
                 <div className="flex justify-between text-[#64748B]">
-                  <span>Applicable GST Taxes</span>
-                  <span>+₹{cartGstTotal.toLocaleString('en-IN')}</span>
+                  <span>{isSingapore ? 'Estimated Taxes & Handling' : 'Applicable GST Taxes'}</span>
+                  <span>+{formatPrice(cartGstTotal)}</span>
                 </div>
                 <div className="flex justify-between text-[#64748B]">
                   <span>Delivery Charges</span>
-                  <span className="text-[#10B981] font-bold">FREE</span>
+                  <span className="text-[#10B981] font-bold">
+                    {isSingapore ? 'INCLUDED' : 'FREE'}
+                  </span>
                 </div>
                 <div className="pt-2 border-t border-[#E8EDF2] flex justify-between font-black text-sm text-[#173F2B]">
                   <span>Grand Total</span>
-                  <span>₹{cartGrandTotal.toLocaleString('en-IN')}</span>
+                  <span>{formatPrice(cartGrandTotal)}</span>
                 </div>
               </div>
 
@@ -404,10 +458,14 @@ ${itemsList}
                       <CreditCard className="w-5 h-5 text-[#202820]" />
                       <div>
                         <div className="font-heading font-semibold text-sm text-[#202820]">
-                          Online Payment (UPI, Cards, NetBanking)
+                          {isSingapore
+                            ? 'Online Payment (International Cards via Razorpay)'
+                            : 'Online Payment (UPI, Cards, NetBanking)'}
                         </div>
                         <p className="text-[11px] text-[#64748B]">
-                          Instant verification powered by Razorpay secure gateway
+                          {isSingapore
+                            ? 'Instant secure payment powered by Razorpay'
+                            : 'Instant verification powered by Razorpay secure gateway'}
                         </p>
                       </div>
                     </div>
@@ -415,6 +473,29 @@ ${itemsList}
                       {checkoutForm.paymentMethod === 'RAZORPAY' && <div className="w-2 h-2 rounded-full bg-white" />}
                     </div>
                   </div>
+                )}
+
+                {/* WhatsApp Direct Order / PayNow for Singapore */}
+                {isSingapore && (
+                  <a
+                    href={getWhatsAppDirectOrderUrl()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="p-4 rounded-2xl border border-[#25D366]/40 bg-[#25D366]/10 hover:bg-[#25D366]/20 transition-all flex items-center justify-between"
+                  >
+                    <div className="flex items-center gap-3">
+                      <MessageCircle className="w-5 h-5 text-[#128C7E]" />
+                      <div>
+                        <div className="font-heading font-semibold text-sm text-[#102E20]">
+                          Order via WhatsApp (PayNow / Direct Enquiry)
+                        </div>
+                        <p className="text-[11px] text-[#173F2B]">
+                          Send your filled Singapore cart &amp; address directly on WhatsApp
+                        </p>
+                      </div>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-[#128C7E]" />
+                  </a>
                 )}
 
                 {/* Cash on Delivery */}

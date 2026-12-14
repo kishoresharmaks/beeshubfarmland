@@ -16,5 +16,12 @@
 - [Privacy Policy](https://beeshubfarmland.com/privacy-policy): Customer order, enquiry, and Razorpay payment data handling.
 - [Terms and Conditions](https://beeshubfarmland.com/terms): Storefront pricing, GST invoicing, and B2B supply terms.
 
+## Singapore B2C Storefront (/sg — SGD, Retail & Gift Hampers Only)
+- [Bees Hub Farmland Singapore](https://beeshubfarmland.com/sg): Singapore B2C retail storefront in SGD for pure wild forest honey, superfood powders, and wood cold-pressed oils.
+- [Singapore Shop](https://beeshubfarmland.com/sg/shop): Retail product catalog priced in Singapore Dollars (SGD).
+- [Singapore Gift Hampers](https://beeshubfarmland.com/sg/gift): Curated wellness gift chests for weddings and festive occasions in Singapore.
+- [Singapore About & Lab Purity](https://beeshubfarmland.com/sg/about): Farm origin story and NMR/C4 COA lab testing credentials.
+- [Singapore Contact & Support](https://beeshubfarmland.com/sg/contact): Singapore B2C customer and WhatsApp support desk.
+
 ## Full Machine-Readable Overview
 - [Full Site & Product Reference (llms-full.txt)](https://beeshubfarmland.com/llms-full.txt): Complete factual company, product, certification, and FAQ reference for AI search engines.

@@ -78,6 +78,8 @@ export default function QuoteModal() {
     products,
     companyConfig,
     showToast,
+    isSingapore,
+    regionContact,
   } = useStore();
 
   // Enquiry Category State: WHOLESALE | PRIVATE_LABEL | GIFT_HAMPER | GENERAL
@@ -118,12 +120,17 @@ export default function QuoteModal() {
   const modalRef = useRef<HTMLDivElement>(null);
 
   // Catalog items for the dropdown
-  const baseCatalog = products && products.length > 0 ? products : defaultCatalogFallback;
+  const rawBaseCatalog = products && products.length > 0 ? products : defaultCatalogFallback;
+  const baseCatalog = isSingapore
+    ? rawBaseCatalog.filter(
+        (p) => !p.name.toLowerCase().includes('private label') && !p.name.toLowerCase().includes('white label')
+      )
+    : rawBaseCatalog;
   const catalogList = [
     ...baseCatalog,
-    ...(baseCatalog.some((p) => p.name.includes('Private Label'))
-      ? []
-      : [{ _id: 'cat-pl', name: 'Private Label & Custom Bottling', category: 'B2B Services' }]),
+    ...(!isSingapore && !baseCatalog.some((p) => p.name.includes('Private Label'))
+      ? [{ _id: 'cat-pl', name: 'Private Label & Custom Bottling', category: 'B2B Services' }]
+      : []),
     ...(baseCatalog.some((p) => p.name.includes('Gift Hamper'))
       ? []
       : [{ _id: 'cat-gift', name: 'Wedding & Event Gift Hampers', category: 'Gifting' }]),
@@ -133,12 +140,18 @@ export default function QuoteModal() {
   useEffect(() => {
     if (!isQuoteModalOpen) return;
 
-    // 1. If explicit category requested, prioritize it
+    // 1. If explicit category requested, prioritize it (B2C-only in Singapore)
     if (quoteModalCategory) {
-      setEnquiryCategory(quoteModalCategory);
+      if (isSingapore && (quoteModalCategory === 'WHOLESALE' || quoteModalCategory === 'PRIVATE_LABEL')) {
+        setEnquiryCategory('GENERAL');
+      } else {
+        setEnquiryCategory(quoteModalCategory);
+      }
     } else if (typeof window !== 'undefined') {
       const path = window.location.pathname;
-      if (path.includes('/private-label')) {
+      if (isSingapore) {
+        setEnquiryCategory(path.includes('/gift') ? 'GIFT_HAMPER' : 'GENERAL');
+      } else if (path.includes('/private-label')) {
         setEnquiryCategory('PRIVATE_LABEL');
       } else if (path.includes('/gift')) {
         setEnquiryCategory('GIFT_HAMPER');
@@ -153,14 +166,15 @@ export default function QuoteModal() {
       const targetId = (quoteModalInitialProductId || '').trim();
 
       const isPrivateLabel =
-        target.includes('series') ||
-        target.includes('jar') ||
-        target.includes('hexa') ||
-        target.includes('octa') ||
-        target.includes('square') ||
-        target.includes('private label') ||
-        target.includes('white label') ||
-        target.includes('bottling');
+        !isSingapore &&
+        (target.includes('series') ||
+          target.includes('jar') ||
+          target.includes('hexa') ||
+          target.includes('octa') ||
+          target.includes('square') ||
+          target.includes('private label') ||
+          target.includes('white label') ||
+          target.includes('bottling'));
 
       const isGiftHamper =
         target.includes('hamper') ||
@@ -176,7 +190,7 @@ export default function QuoteModal() {
         } else if (isGiftHamper) {
           setEnquiryCategory('GIFT_HAMPER');
         } else {
-          setEnquiryCategory('WHOLESALE');
+          setEnquiryCategory(isSingapore ? 'GENERAL' : 'WHOLESALE');
         }
       }
 
@@ -393,7 +407,11 @@ export default function QuoteModal() {
       return;
     }
     if (!phone.trim()) {
-      setErrorMessage('A valid 10-digit mobile number is required.');
+      setErrorMessage(
+        isSingapore
+          ? 'A valid Singapore mobile number is required.'
+          : 'A valid 10-digit mobile number is required.'
+      );
       return;
     }
 
@@ -413,7 +431,11 @@ export default function QuoteModal() {
         return;
       }
       if (!city.trim() || !pincode.trim()) {
-        setErrorMessage('Delivery city and 6-digit pincode are required.');
+        setErrorMessage(
+          isSingapore
+            ? 'Delivery area and 6-digit postal code are required.'
+            : 'Delivery city and 6-digit pincode are required.'
+        );
         return;
       }
 
@@ -614,7 +636,7 @@ export default function QuoteModal() {
     return `Hello BeesHub Farmland Team,\n\nI have submitted a product enquiry on your website.\nName: ${contactPerson} (${phone})${generalProdLabel ? `\nProduct: ${generalProdLabel}` : ''}${notes ? `\nMessage: ${notes.slice(0, 150)}` : ''}\n\nPlease assist me.`;
   };
 
-  const whatsappUrl = `https://wa.me/91${cleanStorePhone}?text=${encodeURIComponent(whatsappMessageTemplate())}`;
+  const whatsappUrl = `${regionContact.whatsappBase}?text=${encodeURIComponent(whatsappMessageTemplate())}`;
 
   return (
     <div
@@ -727,7 +749,7 @@ export default function QuoteModal() {
                 <label className="block text-xs font-semibold text-[#202820]">
                   Select Enquiry Category:
                 </label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div className={`grid gap-2 ${isSingapore ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4'}`}>
                   {[
                     {
                       id: 'WHOLESALE' as EnquiryCategory,
@@ -747,17 +769,19 @@ export default function QuoteModal() {
                       id: 'GIFT_HAMPER' as EnquiryCategory,
                       label: 'Gift Hampers',
                       icon: Gift,
-                      desc: 'Weddings & galas',
+                      desc: isSingapore ? 'Festive & weddings' : 'Weddings & galas',
                       activeColor: 'border-rose-500 bg-rose-50/50 text-[#202820]',
                     },
                     {
                       id: 'GENERAL' as EnquiryCategory,
-                      label: 'General Enquiry',
+                      label: isSingapore ? 'Product Enquiry' : 'General Enquiry',
                       icon: MessageCircle,
                       desc: 'Product & info',
                       activeColor: 'border-emerald-500 bg-emerald-50/50 text-[#202820]',
                     },
-                  ].map((tab) => {
+                  ]
+                    .filter((tab) => !isSingapore || (tab.id !== 'WHOLESALE' && tab.id !== 'PRIVATE_LABEL'))
+                    .map((tab) => {
                     const Icon = tab.icon;
                     const isActive = enquiryCategory === tab.id;
                     return (
@@ -875,14 +899,14 @@ export default function QuoteModal() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-[#202820] mb-1">
-                    Mobile Number (10 Digits) *
+                    {isSingapore ? 'Mobile Number (+65 / 8+ Digits) *' : 'Mobile Number (10 Digits) *'}
                   </label>
                   <div className="relative">
                     <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
                     <input
                       type="tel"
                       required
-                      placeholder="e.g. 9876543210"
+                      placeholder={isSingapore ? 'e.g. +65 9123 4567' : 'e.g. 9876543210'}
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       className="w-full pl-9 pr-3 py-2.5 bg-[#FFFCFB] border border-[#E8EDF2] rounded-xl text-xs text-[#202820] focus:outline-none focus:border-[#173F2B]"
@@ -908,15 +932,19 @@ export default function QuoteModal() {
               </div>
 
               {/* Location Fields */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className={`grid grid-cols-1 gap-4 ${isSingapore ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
                 <div>
                   <label className="block text-xs font-semibold text-[#202820] mb-1">
-                    {!isGeneral ? 'Delivery City *' : 'City / Location (Optional)'}
+                    {!isGeneral
+                      ? isSingapore
+                        ? 'Delivery Area / Country *'
+                        : 'Delivery City *'
+                      : 'City / Location (Optional)'}
                   </label>
                   <input
                     type="text"
                     required={!isGeneral}
-                    placeholder="e.g. Chennai"
+                    placeholder={isSingapore ? 'e.g. Singapore (Tampines)' : 'e.g. Chennai'}
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
                     className="w-full px-3 py-2.5 bg-[#FFFCFB] border border-[#E8EDF2] rounded-xl text-xs text-[#202820] focus:outline-none focus:border-[#173F2B]"
@@ -925,32 +953,40 @@ export default function QuoteModal() {
 
                 <div>
                   <label className="block text-xs font-semibold text-[#202820] mb-1">
-                    {!isGeneral ? 'Pincode *' : 'Pincode (Optional)'}
+                    {!isGeneral
+                      ? isSingapore
+                        ? 'Postal Code *'
+                        : 'Pincode *'
+                      : isSingapore
+                      ? 'Postal Code (Optional)'
+                      : 'Pincode (Optional)'}
                   </label>
                   <input
                     type="text"
                     required={!isGeneral}
                     maxLength={6}
-                    placeholder="600001"
+                    placeholder={isSingapore ? '520123' : '600001'}
                     value={pincode}
                     onChange={(e) => setPincode(e.target.value)}
                     className="w-full px-3 py-2.5 bg-[#FFFCFB] border border-[#E8EDF2] rounded-xl text-xs text-[#202820] focus:outline-none focus:border-[#173F2B]"
                   />
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-[#202820] mb-1">
-                    GSTIN {!isGeneral ? '(Optional)' : '(N/A)'}
-                  </label>
-                  <input
-                    type="text"
-                    disabled={isGeneral}
-                    placeholder={!isGeneral ? '33AAAAA0000A1Z5' : 'Not required'}
-                    value={gstin}
-                    onChange={(e) => setGstin(e.target.value.toUpperCase())}
-                    className="w-full px-3 py-2.5 bg-[#FFFCFB] border border-[#E8EDF2] rounded-xl text-xs text-[#202820] focus:outline-none focus:border-[#173F2B] uppercase disabled:bg-slate-50 disabled:text-slate-400"
-                  />
-                </div>
+                {!isSingapore && (
+                  <div>
+                    <label className="block text-xs font-semibold text-[#202820] mb-1">
+                      GSTIN {!isGeneral ? '(Optional)' : '(N/A)'}
+                    </label>
+                    <input
+                      type="text"
+                      disabled={isGeneral}
+                      placeholder={!isGeneral ? '33AAAAA0000A1Z5' : 'Not required'}
+                      value={gstin}
+                      onChange={(e) => setGstin(e.target.value.toUpperCase())}
+                      className="w-full px-3 py-2.5 bg-[#FFFCFB] border border-[#E8EDF2] rounded-xl text-xs text-[#202820] focus:outline-none focus:border-[#173F2B] uppercase disabled:bg-slate-50 disabled:text-slate-400"
+                    />
+                  </div>
+                )}
               </div>
 
               {/* =================== COMMERCIAL / PRIVATE LABEL / HAMPER REQUIREMENTS =================== */}

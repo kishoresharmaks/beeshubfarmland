@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import PolicyPageShell from '@/components/theme-v2/PolicyPageShell';
 import { getCompanyConfig } from '@/lib/companyConfig';
+import { buildRegionAlternates } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,7 +9,7 @@ export const metadata: Metadata = {
   title: 'Return & Refund Policy',
   description:
     'Return window (2 days), exchanges, 5-day refund processing, 0.00 INR restocking fee, return methods, and India delivery schedule at Bees Hub Farmland.',
-  alternates: { canonical: 'https://beeshubfarmland.com/return-policy' },
+  alternates: buildRegionAlternates('/return-policy', 'IN', true),
 };
 
 export default function ReturnPolicyPage() {

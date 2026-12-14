@@ -14,6 +14,7 @@ function CategoryImageSliderRow({
   category: CategoryItem;
   items: Product[];
 }) {
+  const { localePath } = useStore();
   const trackRef = useRef<HTMLDivElement>(null);
   const [canScrollPrev, setCanScrollPrev] = useState(false);
   const [canScrollNext, setCanScrollNext] = useState(false);
@@ -94,7 +95,7 @@ function CategoryImageSliderRow({
           )}
 
           <Link
-            href={`/shop?category=${encodeURIComponent(category.name)}`}
+            href={localePath(`/shop?category=${encodeURIComponent(category.name)}`)}
             className="inline-flex items-center gap-1.5 pl-2 text-xs sm:text-sm font-semibold text-[#173F2B] hover:text-[#102E20] transition-colors duration-150"
           >
             <span>View All</span>
@@ -111,7 +112,7 @@ function CategoryImageSliderRow({
       >
         {items.map((product) => {
           const displayName = formatProductDisplayName(product.name);
-          const productUrl = getProductSlugUrl(product);
+          const productUrl = localePath(getProductSlugUrl(product));
           const imgSrc = product.image || '/images/beeshub-logo.png';
 
           return (

@@ -34,7 +34,10 @@ export default function HeaderNav() {
     setSelectedCategory,
     products,
     categories,
-    companyConfig,
+    isSingapore,
+    localePath,
+    formatPrice,
+    regionContact,
   } = useStore();
 
   const pathname = usePathname();
@@ -99,14 +102,18 @@ export default function HeaderNav() {
     setSelectedCategory(categoryId);
     setShopDropdownOpen(false);
     setMobileMenuOpen(false);
-    router.push(categoryId === 'All' ? '/shop' : `/shop?category=${encodeURIComponent(categoryId)}`);
+    router.push(
+      categoryId === 'All'
+        ? localePath('/shop')
+        : localePath(`/shop?category=${encodeURIComponent(categoryId)}`)
+    );
   };
 
   const handleSearchSubmit = () => {
     setSearchOpen(false);
     setMobileMenuOpen(false);
     const q = searchQuery.trim();
-    router.push(q ? `/shop?search=${encodeURIComponent(q)}` : '/shop');
+    router.push(q ? localePath(`/shop?search=${encodeURIComponent(q)}`) : localePath('/shop'));
   };
 
   const matchingProducts =
@@ -137,7 +144,18 @@ export default function HeaderNav() {
         : 'text-[#202820] hover:bg-[#F7F4EB]'
     }`;
 
-  const isShopActive = pathname === '/shop' || pathname?.startsWith('/product');
+  const isShopActive =
+    pathname === '/shop' ||
+    pathname === '/sg/shop' ||
+    pathname?.startsWith('/product') ||
+    pathname?.startsWith('/sg/product');
+  const homePath = localePath('/');
+  const shopPath = localePath('/shop');
+  const giftPath = localePath('/gift');
+  const ourFarmPath = localePath('/#our-farm');
+  const aboutPath = localePath('/about');
+  const blogPath = localePath('/blog');
+  const contactPath = localePath('/contact');
 
   const navCategoryTree = React.useMemo(() => {
     if (Array.isArray(categories) && categories.length > 0) {
@@ -166,7 +184,7 @@ export default function HeaderNav() {
       >
         <div className="max-w-[1240px] mx-auto px-4 sm:px-6 flex items-center justify-between gap-4">
           {/* Brand Logo */}
-          <Link href="/" className="flex items-center gap-2.5 shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#173F2B] rounded-lg">
+          <Link href={homePath} className="flex items-center gap-2.5 shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#173F2B] rounded-lg">
             <div className="relative h-9 sm:h-10 w-20 sm:w-24 rounded-lg overflow-hidden border border-[#E4E7E1] bg-white px-1.5 py-0.5 flex items-center justify-center shrink-0">
               <Image
                 src="/images/beeshub-logo.png"
@@ -182,14 +200,14 @@ export default function HeaderNav() {
                 Bees Hub Farmland
               </span>
               <span className="text-[11px] font-medium text-[#6B756B] leading-none mt-1">
-                Kanyakumari, Tamil Nadu
+                {isSingapore ? 'Singapore · Pure Farm Produce' : 'Kanyakumari, Tamil Nadu'}
               </span>
             </div>
           </Link>
 
           {/* Desktop Navigation */}
           <nav aria-label="Primary Navigation" className="hidden lg:flex items-center gap-1 xl:gap-1.5">
-            <Link href="/" className={navLinkClass(pathname === '/')}>
+            <Link href={homePath} className={navLinkClass(pathname === homePath)}>
               Home
             </Link>
 
@@ -211,7 +229,7 @@ export default function HeaderNav() {
                 }`}
               >
                 <Link
-                  href="/shop"
+                  href={shopPath}
                   className={`pl-2.5 xl:pl-3 pr-1 py-1.5 text-[13px] xl:text-sm whitespace-nowrap transition-colors ${
                     isShopActive
                       ? 'text-[#173F2B] font-semibold'
@@ -290,27 +308,37 @@ export default function HeaderNav() {
               )}
             </div>
 
-            <Link href="/services" className={navLinkClass(pathname === '/services')}>
-              Wholesale
-            </Link>
+            {!isSingapore && (
+              <>
+                <Link href="/services" className={navLinkClass(pathname === '/services')}>
+                  Wholesale
+                </Link>
 
-            <Link href="/private-label" className={navLinkClass(pathname === '/private-label')}>
-              Private Label
-            </Link>
+                <Link href="/private-label" className={navLinkClass(pathname === '/private-label')}>
+                  Private Label
+                </Link>
+              </>
+            )}
 
-            <Link href="/gift" className={navLinkClass(pathname === '/gift')}>
+            <Link href={giftPath} className={navLinkClass(pathname === giftPath)}>
               Gift Hampers
             </Link>
 
-            <Link href="/#our-farm" className={navLinkClass(false)}>
+            <Link href={ourFarmPath} className={navLinkClass(false)}>
               Our Farm
             </Link>
 
-            <Link href="/about" className={navLinkClass(pathname === '/about')}>
+            <Link href={aboutPath} className={navLinkClass(pathname === aboutPath)}>
               About Us
             </Link>
 
-            <Link href="/contact" className={navLinkClass(pathname === '/contact')}>
+            {isSingapore && (
+              <Link href={blogPath} className={navLinkClass(pathname === blogPath)}>
+                Blog
+              </Link>
+            )}
+
+            <Link href={contactPath} className={navLinkClass(pathname === contactPath)}>
               Contact
             </Link>
           </nav>
@@ -344,14 +372,23 @@ export default function HeaderNav() {
               )}
             </button>
 
-            {/* Primary B2B CTA */}
-            <button
-              type="button"
-              onClick={() => openQuoteModal(undefined, 'WHOLESALE')}
-              className="hidden sm:inline-flex items-center justify-center h-9 px-4 rounded-full bg-[#173F2B] hover:bg-[#102E20] text-white font-semibold text-xs whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A97843]"
-            >
-              <span>Request a Quote</span>
-            </button>
+            {/* Primary CTA */}
+            {isSingapore ? (
+              <Link
+                href={shopPath}
+                className="hidden sm:inline-flex items-center justify-center h-9 px-4 rounded-full bg-[#173F2B] hover:bg-[#102E20] text-white font-semibold text-xs whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A97843]"
+              >
+                <span>Shop Now</span>
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => openQuoteModal(undefined, 'WHOLESALE')}
+                className="hidden sm:inline-flex items-center justify-center h-9 px-4 rounded-full bg-[#173F2B] hover:bg-[#102E20] text-white font-semibold text-xs whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A97843]"
+              >
+                <span>Request a Quote</span>
+              </button>
+            )}
 
             {/* Mobile Drawer Toggle */}
             <button
@@ -439,7 +476,7 @@ export default function HeaderNav() {
                     {matchingProducts.slice(0, 6).map((product) => (
                       <Link
                         key={product._id}
-                        href={getProductSlugUrl(product)}
+                        href={localePath(getProductSlugUrl(product))}
                         onClick={() => setSearchOpen(false)}
                         className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-[#F7F4EB] border border-transparent hover:border-[#E4E7E1] transition-colors"
                       >
@@ -458,7 +495,9 @@ export default function HeaderNav() {
                             {formatProductDisplayName(product.name)}
                           </div>
                           <div className="text-[11px] text-[#173F2B] font-bold">
-                            ₹{product.price.toLocaleString('en-IN')}
+                            {product.price > 0
+                              ? formatPrice(product.price, product.priceSgd)
+                              : 'Enquire'}
                           </div>
                         </div>
                       </Link>
@@ -511,7 +550,7 @@ export default function HeaderNav() {
                       Bees Hub Farmland
                     </span>
                     <span className="text-[10px] text-[#6B756B] leading-none mt-0.5">
-                      Kanyakumari, Tamil Nadu
+                      {isSingapore ? 'Singapore · Pure Farm Produce' : 'Kanyakumari, Tamil Nadu'}
                     </span>
                   </div>
                 </div>
@@ -557,9 +596,9 @@ export default function HeaderNav() {
               {/* Links */}
               <div className="flex-1 overflow-y-auto px-5 py-3 space-y-1">
                 <Link
-                  href="/"
+                  href={homePath}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={mobileNavLinkClass(pathname === '/')}
+                  className={mobileNavLinkClass(pathname === homePath)}
                 >
                   Home
                 </Link>
@@ -617,52 +656,56 @@ export default function HeaderNav() {
                   )}
                 </div>
 
+                {!isSingapore && (
+                  <>
+                    <Link
+                      href="/services"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={mobileNavLinkClass(pathname === '/services')}
+                    >
+                      Wholesale Supply
+                    </Link>
+                    <Link
+                      href="/private-label"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={mobileNavLinkClass(pathname === '/private-label')}
+                    >
+                      Private Label
+                    </Link>
+                  </>
+                )}
                 <Link
-                  href="/services"
+                  href={giftPath}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={mobileNavLinkClass(pathname === '/services')}
-                >
-                  Wholesale Supply
-                </Link>
-                <Link
-                  href="/private-label"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={mobileNavLinkClass(pathname === '/private-label')}
-                >
-                  Private Label
-                </Link>
-                <Link
-                  href="/gift"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={mobileNavLinkClass(pathname === '/gift')}
+                  className={mobileNavLinkClass(pathname === giftPath)}
                 >
                   Gift Hampers
                 </Link>
                 <Link
-                  href="/#our-farm"
+                  href={ourFarmPath}
                   onClick={() => setMobileMenuOpen(false)}
                   className={mobileNavLinkClass(false)}
                 >
                   Our Farm
                 </Link>
                 <Link
-                  href="/about"
+                  href={aboutPath}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={mobileNavLinkClass(pathname === '/about')}
+                  className={mobileNavLinkClass(pathname === aboutPath)}
                 >
                   About Us
                 </Link>
                 <Link
-                  href="/blog"
+                  href={blogPath}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={mobileNavLinkClass(pathname === '/blog')}
+                  className={mobileNavLinkClass(pathname === blogPath)}
                 >
                   Farm Stories
                 </Link>
                 <Link
-                  href="/contact"
+                  href={contactPath}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={mobileNavLinkClass(pathname === '/contact')}
+                  className={mobileNavLinkClass(pathname === contactPath)}
                 >
                   Contact
                 </Link>
@@ -682,26 +725,37 @@ export default function HeaderNav() {
 
               {/* Drawer Footer */}
               <div className="p-5 border-t border-[#E4E7E1] bg-[#F7F4EB] shrink-0 space-y-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    openQuoteModal(undefined, 'WHOLESALE');
-                  }}
-                  className="w-full py-3 rounded-full bg-[#173F2B] hover:bg-[#102E20] text-white font-semibold text-xs shadow-sm flex items-center justify-center gap-2 transition-colors"
-                >
-                  <span>Request a Quote</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
+                {isSingapore ? (
+                  <Link
+                    href={shopPath}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="w-full py-3 rounded-full bg-[#173F2B] hover:bg-[#102E20] text-white font-semibold text-xs shadow-sm flex items-center justify-center gap-2 transition-colors"
+                  >
+                    <span>Shop All Products</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      openQuoteModal(undefined, 'WHOLESALE');
+                    }}
+                    className="w-full py-3 rounded-full bg-[#173F2B] hover:bg-[#102E20] text-white font-semibold text-xs shadow-sm flex items-center justify-center gap-2 transition-colors"
+                  >
+                    <span>Request a Quote</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                )}
 
                 <div className="flex items-center justify-between text-[11px] text-[#6B756B]">
-                  <a href={`tel:+91${companyConfig.phone.replace(/\D/g, '')}`} className="flex items-center gap-1 hover:text-[#173F2B]">
+                  <a href={regionContact.telHref} className="flex items-center gap-1 hover:text-[#173F2B]">
                     <Phone className="w-3.5 h-3.5 text-[#A97843]" />
-                    <span>+91 {companyConfig.phone}</span>
+                    <span>{regionContact.phoneDisplay}</span>
                   </a>
-                  <a href={`mailto:${companyConfig.email}`} className="flex items-center gap-1 hover:text-[#173F2B]">
+                  <a href={`mailto:${regionContact.email}`} className="flex items-center gap-1 hover:text-[#173F2B]">
                     <Mail className="w-3.5 h-3.5 text-[#173F2B]" />
-                    <span className="truncate max-w-[140px]">{companyConfig.email}</span>
+                    <span className="truncate max-w-[140px]">{regionContact.email}</span>
                   </a>
                 </div>
               </div>

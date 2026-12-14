@@ -14,6 +14,7 @@ import CartDrawer from '@/components/theme-v2/store-bridge/CartDrawer';
 import CheckoutModal from '@/components/theme-v2/store-bridge/CheckoutModal';
 import OrderTrackingModal from '@/components/theme-v2/store-bridge/OrderTrackingModal';
 import QuoteModal from '@/components/theme-v2/QuoteModal';
+import { buildRegionAlternates } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,9 +22,7 @@ export const metadata: Metadata = {
   title: 'About Us — Kanyakumari Farm & Certifications',
   description:
     'About BEES HUB FARMLAND PRIVATE LIMITED in Kanyakumari, Tamil Nadu. FSSAI Central (#12425009000671), ISO 9001:2015, ISO 22000:2018, GMP & IEC certified.',
-  alternates: {
-    canonical: 'https://beeshubfarmland.com/about',
-  },
+  alternates: buildRegionAlternates('/about', 'IN', true),
 };
 
 export default async function AboutPage() {

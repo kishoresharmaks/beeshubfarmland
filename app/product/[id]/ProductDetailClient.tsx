@@ -38,7 +38,7 @@ export default function ProductDetailClient({
   product: Product;
   relatedProducts?: Product[];
 }) {
-  const { addToCart, openQuoteModal, companyConfig } = useStore();
+  const { addToCart, openQuoteModal, localePath, formatPrice, isSingapore, regionContact } = useStore();
   const variants = product.variants && product.variants.length > 0 ? product.variants : [];
   const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
   const [qty, setQty] = useState(1);
@@ -57,11 +57,10 @@ export default function ProductDetailClient({
           : product.discount || 0);
 
   const displayName = product.displayName || formatProductDisplayName(product.name);
-  const cleanPhone = companyConfig?.phone?.replace(/\D/g, '') || '9578784431';
-  const whatsappUrl = `https://wa.me/91${cleanPhone}?text=${encodeURIComponent(
+  const whatsappUrl = `${regionContact.whatsappBase}?text=${encodeURIComponent(
     `Hello BeesHub Farmland Team,\n\nI would like to enquire about *${displayName}*${
       activeVariant ? ` (${activeVariant.name})` : ''
-    }. Please share bulk/retail availability and pricing.`
+    }. Please share availability and pricing.`
   )}`;
 
   return (
@@ -72,11 +71,11 @@ export default function ProductDetailClient({
       <main className="flex-1 max-w-[1200px] w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-12">
         {/* Breadcrumb */}
         <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-[#64748B] flex-wrap">
-          <Link href="/" className="hover:text-[#173F2B] transition-colors">
+          <Link href={localePath('/')} className="hover:text-[#173F2B] transition-colors">
             Home
           </Link>
           <ChevronRight className="w-3.5 h-3.5" />
-          <Link href="/shop" className="hover:text-[#173F2B] transition-colors">
+          <Link href={localePath('/shop')} className="hover:text-[#173F2B] transition-colors">
             Shop
           </Link>
           <ChevronRight className="w-3.5 h-3.5" />
@@ -134,11 +133,11 @@ export default function ProductDetailClient({
               ) : (
                 <>
                   <span className="font-heading font-black text-3xl text-[#202820]">
-                    ₹{displayPrice.toLocaleString('en-IN')}
+                    {formatPrice(displayPrice, activeVariant?.priceSgd ?? product.priceSgd)}
                   </span>
                   {displayMrp && displayMrp > displayPrice && (
                     <span className="text-base text-slate-400 line-through">
-                      ₹{displayMrp.toLocaleString('en-IN')}
+                      {formatPrice(displayMrp, activeVariant?.mrpSgd ?? product.mrpSgd)}
                     </span>
                   )}
                   <span className="text-xs text-[#10B981] font-bold">
@@ -165,7 +164,7 @@ export default function ProductDetailClient({
                       }`}
                     >
                       {formatVariantLabel(v.name)} —{' '}
-                      {v.price > 0 ? `₹${v.price.toLocaleString('en-IN')}` : 'Enquire'}
+                      {v.price > 0 ? formatPrice(v.price, v.priceSgd) : 'Enquire'}
                     </button>
                   ))}
                 </div>
@@ -218,16 +217,18 @@ export default function ProductDetailClient({
                   </>
                 )}
 
-                <button
-                  type="button"
-                  onClick={() =>
-                    openQuoteModal(product.name, 'WHOLESALE', product._id, activeVariant?.name)
-                  }
-                  className="py-3.5 px-6 rounded-2xl bg-[#202820] hover:bg-[#0E273E] text-white font-bold text-sm transition-colors flex items-center justify-center gap-2"
-                >
-                  <Briefcase className="w-4 h-4" />
-                  <span>Bulk Quote</span>
-                </button>
+                {!isSingapore && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openQuoteModal(product.name, 'WHOLESALE', product._id, activeVariant?.name)
+                    }
+                    className="py-3.5 px-6 rounded-2xl bg-[#202820] hover:bg-[#0E273E] text-white font-bold text-sm transition-colors flex items-center justify-center gap-2"
+                  >
+                    <Briefcase className="w-4 h-4" />
+                    <span>Bulk Quote</span>
+                  </button>
+                )}
               </div>
 
               <a
@@ -237,7 +238,7 @@ export default function ProductDetailClient({
                 className="w-full py-3 px-4 rounded-xl bg-[#25D366]/10 hover:bg-[#25D366]/20 text-[#128C7E] font-semibold text-xs transition-colors flex items-center justify-center gap-2"
               >
                 <MessageCircle className="w-4 h-4 text-[#25D366]" />
-                <span>Order or Request COA on WhatsApp (+91 95787 84431)</span>
+                <span>Order or Request COA on WhatsApp ({regionContact.phoneDisplay})</span>
               </a>
 
               {product.coaUrl && (
@@ -266,7 +267,7 @@ export default function ProductDetailClient({
                 <SocialShareBar
                   title={displayName}
                   description={product.description}
-                  path={getProductSlugUrl(product)}
+                  path={localePath(getProductSlugUrl(product))}
                   label="Share Product"
                 />
               </div>
@@ -276,7 +277,7 @@ export default function ProductDetailClient({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-[#E8EDF2] text-xs text-[#64748B]">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-[#10B981] shrink-0" />
-                <span>FSSAI #12425009000671</span>
+                <span>{isSingapore ? 'NMR & C4 Lab Tested' : 'FSSAI #12425009000671'}</span>
               </div>
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0" />
@@ -284,7 +285,7 @@ export default function ProductDetailClient({
               </div>
               <div className="flex items-center gap-2">
                 <Truck className="w-4 h-4 text-[#10B981] shrink-0" />
-                <span>Pan-India Express Dispatch</span>
+                <span>{isSingapore ? 'Tracked Singapore Delivery' : 'Pan-India Express Dispatch'}</span>
               </div>
             </div>
           </div>
@@ -297,7 +298,7 @@ export default function ProductDetailClient({
               <h2 className="font-heading font-bold text-xl sm:text-2xl text-[#202820]">
                 More Farmgate Products
               </h2>
-              <Link href="/shop" className="text-xs font-bold text-[#173F2B] hover:underline">
+              <Link href={localePath('/shop')} className="text-xs font-bold text-[#173F2B] hover:underline">
                 View All Products →
               </Link>
             </div>
@@ -307,7 +308,7 @@ export default function ProductDetailClient({
                 return (
                   <Link
                     key={rp._id}
-                    href={getProductSlugUrl(rp)}
+                    href={localePath(getProductSlugUrl(rp))}
                     className="bg-white rounded-2xl p-4 border border-[#E8EDF2] hover:shadow-card transition-all flex flex-col justify-between group"
                   >
                     <div className="relative aspect-square rounded-xl bg-[#FFFCFB] border border-[#E8EDF2] mb-3 overflow-hidden">
@@ -328,7 +329,7 @@ export default function ProductDetailClient({
                         {rpName}
                       </h3>
                       <div className="font-heading font-bold text-sm text-[#202820]">
-                        ₹{rp.price.toLocaleString('en-IN')}
+                        {rp.price > 0 ? formatPrice(rp.price, rp.priceSgd) : 'Enquire'}
                       </div>
                     </div>
                   </Link>

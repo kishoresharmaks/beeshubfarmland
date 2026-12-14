@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import PolicyPageShell from '@/components/theme-v2/PolicyPageShell';
 import { getCompanyConfig } from '@/lib/companyConfig';
+import { buildRegionAlternates } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,7 +9,7 @@ export const metadata: Metadata = {
   title: 'Shipping Policy',
   description:
     'Shipping charges, dispatch origin, order tracking, and bulk freight details for Bees Hub Farmland Private Limited.',
-  alternates: { canonical: 'https://beeshubfarmland.com/shipping-policy' },
+  alternates: buildRegionAlternates('/shipping-policy', 'IN', true),
 };
 
 export default function ShippingPolicyPage() {

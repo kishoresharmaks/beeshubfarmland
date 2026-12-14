@@ -19,6 +19,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { StoreProvider, useStore } from '@/context/StoreContext';
+import { StoreRegion } from '@/lib/regionConfig';
 import TopUtilityBar from '@/components/theme-v2/TopUtilityBar';
 import HeaderNav from '@/components/theme-v2/HeaderNav';
 import Footer from '@/components/theme-v2/Footer';
@@ -51,7 +52,7 @@ interface HamperItem {
 }
 
 function GiftPageContent() {
-  const { openQuoteModal, companyConfig } = useStore();
+  const { openQuoteModal, isSingapore, regionContact } = useStore();
 
   const [activeHeroTab, setActiveHeroTab] = useState(0);
   const [eventType, setEventType] = useState('Wedding / Reception');
@@ -64,8 +65,6 @@ function GiftPageContent() {
     'Jumbo Fox Nut Makhana',
   ]);
 
-  const cleanPhone = companyConfig.phone?.replace(/\D/g, '') || '9578784431';
-
   const toggleItemSelection = (itemName: string) => {
     setSelectedItems((prev) =>
       prev.includes(itemName) ? prev.filter((i) => i !== itemName) : [...prev, itemName]
@@ -75,7 +74,7 @@ function GiftPageContent() {
   const handleInquirySubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const summary = `${eventType} (${guestCount}) - ${boxStyle} with [${selectedItems.join(', ')}]`;
-    openQuoteModal(summary);
+    openQuoteModal(summary, 'GIFT_HAMPER');
   };
 
   const hampers: HamperItem[] = [
@@ -89,7 +88,7 @@ function GiftPageContent() {
       packagingDetails: 'Laser-engraved lid with bride & groom names, date, brass latch, natural wood-wool cushion.',
       heroImage: '/images/hampers/luxury-wellness-chest.webp',
       badge: 'Bestseller for Weddings',
-      priceEstimate: '₹850 - ₹1,150 per chest',
+      priceEstimate: isSingapore ? 'S$14 - S$19 per chest' : '₹850 - ₹1,150 per chest',
       moq: '25 Hampers',
       productsIncluded: [
         {
@@ -140,7 +139,7 @@ function GiftPageContent() {
       packagingDetails: '1200 GSM rigid box with matte emerald exterior, gold-foil insignia, and velvet die-cut tray.',
       heroImage: '/images/hampers/luxury-wellness-chest.webp',
       badge: 'Griha Pravesh & Poojas',
-      priceEstimate: '₹620 - ₹820 per box',
+      priceEstimate: isSingapore ? 'S$10 - S$14 per box' : '₹620 - ₹820 per box',
       moq: '35 Hampers',
       productsIncluded: [
         {
@@ -184,8 +183,8 @@ function GiftPageContent() {
       packagingType: 'Eco-Friendly Handwoven Jute & Cork Trunk',
       packagingDetails: 'Natural golden jute weave, sustainable cork lid, cotton ribbon, corporate metal badge.',
       heroImage: '/images/hampers/luxury-wellness-chest.webp',
-      badge: 'Corporate Favors',
-      priceEstimate: '₹550 - ₹780 per trunk',
+      badge: isSingapore ? 'Festive & Family Gifting' : 'Corporate Favors',
+      priceEstimate: isSingapore ? 'S$9 - S$13 per trunk' : '₹550 - ₹780 per trunk',
       moq: '25 Hampers',
       productsIncluded: [
         {
@@ -230,7 +229,7 @@ function GiftPageContent() {
       packagingDetails: 'Dual-tier slide-out chambers, foil-stamped monogram, satin grosgrain pull-ribbon.',
       heroImage: '/images/hampers/luxury-wellness-chest.webp',
       badge: 'High-Volume Favors',
-      priceEstimate: '₹350 - ₹480 per box',
+      priceEstimate: isSingapore ? 'S$6 - S$8 per box' : '₹350 - ₹480 per box',
       moq: '50 Hampers',
       productsIncluded: [
         {
@@ -359,7 +358,9 @@ function GiftPageContent() {
     },
     {
       q: 'How are the hampers delivered to the wedding hall or event venue?',
-      a: 'We manage full end-to-end logistics with dedicated express freight directly to marriage halls, convention hotels, or private venues across all Indian cities and towns, scheduled to arrive 48 hours prior to your ceremony.',
+      a: isSingapore
+        ? 'We coordinate tracked international express delivery directly to your Singapore residence or event venue ahead of your celebration date.'
+        : 'We manage full end-to-end logistics with dedicated express freight directly to marriage halls, convention hotels, or private venues across all Indian cities and towns, scheduled to arrive 48 hours prior to your ceremony.',
     },
     {
       q: 'Why choose natural farm hampers over conventional sweets (mithai)?',
@@ -370,9 +371,9 @@ function GiftPageContent() {
   const currentHeroHamper = hampers[activeHeroTab];
 
   const whatsappMessage = encodeURIComponent(
-    `Hello BeesHub Farmland Team,\n\nI am planning an upcoming event and interested in event gift hampers.\nEvent: ${eventType}\nGuests: ${guestCount}\nPreferred Packaging: ${boxStyle}\nSelected Products: ${selectedItems.join(', ')}\n\nPlease share hamper catalogs, bulk pricing, and doorstep sample delivery details.`
+    `Hello BeesHub Farmland Team,\n\nI am planning an upcoming event${isSingapore ? ' in Singapore' : ''} and interested in event gift hampers.\nEvent: ${eventType}\nGuests: ${guestCount}\nPreferred Packaging: ${boxStyle}\nSelected Products: ${selectedItems.join(', ')}\n\nPlease share hamper catalogs, pricing, and sample delivery details.`
   );
-  const whatsappUrl = `https://wa.me/91${cleanPhone}?text=${whatsappMessage}`;
+  const whatsappUrl = `${regionContact.whatsappBase}?text=${whatsappMessage}`;
 
   return (
     <main className="flex-1">
@@ -412,7 +413,12 @@ function GiftPageContent() {
                   </div>
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#ED3500] shrink-0" />
-                    <span><strong className="text-[#163B5C]">Direct Venue Delivery:</strong> Coordinated pan-India freight arrival 48 hours prior to your ceremony or reception</span>
+                    <span>
+                      <strong className="text-[#163B5C]">Direct Venue Delivery:</strong>{' '}
+                      {isSingapore
+                        ? 'Tracked Singapore delivery scheduled ahead of your celebration or festive event'
+                        : 'Coordinated pan-India freight arrival 48 hours prior to your ceremony or reception'}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -421,7 +427,7 @@ function GiftPageContent() {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
                 {[
                   { title: 'Personalized', desc: 'Custom laser engraving' },
-                  { title: 'Venue Delivery', desc: 'Pan-India 48h prior' },
+                  { title: 'Venue Delivery', desc: isSingapore ? 'Tracked SG dispatch' : 'Pan-India 48h prior' },
                   { title: 'Sample First', desc: 'Doorstep tasting box' },
                   { title: 'Auspicious', desc: '100% Pure & healthy' },
                 ].map((item, idx) => (
@@ -1051,7 +1057,7 @@ function GiftPageContent() {
           </div>
           <button
             type="button"
-            onClick={() => openQuoteModal('Wedding & Event Gift Hampers')}
+            onClick={() => openQuoteModal('Wedding & Event Gift Hampers', 'GIFT_HAMPER')}
             className="px-8 py-3.5 rounded-full bg-[#ED3500] hover:bg-[#D02E00] text-white font-semibold text-xs sm:text-sm whitespace-nowrap shadow-md transition-colors shrink-0"
           >
             Inquire Event Hampers
@@ -1062,9 +1068,9 @@ function GiftPageContent() {
   );
 }
 
-export default function GiftClient() {
+export default function GiftClient({ region = 'IN' }: { region?: StoreRegion }) {
   return (
-    <StoreProvider>
+    <StoreProvider region={region}>
       <div className="min-h-screen bg-[#FFFCFB] text-[#163B5C] flex flex-col justify-between selection:bg-amber-200 selection:text-[#163B5C]">
         <TopUtilityBar />
         <HeaderNav />

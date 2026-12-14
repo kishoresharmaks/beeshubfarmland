@@ -5,6 +5,7 @@ import Product from '@/models/Product';
 import Settings from '@/models/Settings';
 import { createRazorpayOrder, getRazorpayKeys, RazorpayConfigError } from '@/lib/razorpay';
 import { captureServerEvent, captureServerException } from '@/lib/posthog-server';
+import { convertInrToSgd, StoreRegion } from '@/lib/regionConfig';
 
 export async function POST(request: NextRequest) {
   try {
@@ -18,7 +19,9 @@ export async function POST(request: NextRequest) {
       shippingAddress,
       pincode,
       items,
+      region: rawRegion,
     } = body;
+    const region: StoreRegion = rawRegion === 'SG' ? 'SG' : 'IN';
 
     if (
       !customerName ||
@@ -53,6 +56,8 @@ export async function POST(request: NextRequest) {
     // 2. Authoritative Server-Side Pricing & Inventory Pre-check
     let subtotal = 0;
     let totalGst = 0;
+    let sgdSubtotal = 0;
+    let sgdTotalGst = 0;
     const validatedItems: any[] = [];
 
     for (const item of items) {
@@ -77,6 +82,10 @@ export async function POST(request: NextRequest) {
 
       // Determine authoritative price and check stock
       let unitPrice = Number(product.price) || 0;
+      let explicitSgdPrice: number | undefined =
+        typeof (product as any).priceSgd === 'number' && (product as any).priceSgd > 0
+          ? Number((product as any).priceSgd)
+          : undefined;
       let availableStock = Number(product.quantity) || 0;
 
       if (variantName && Array.isArray(product.variants) && product.variants.length > 0) {
@@ -95,6 +104,9 @@ export async function POST(request: NextRequest) {
           matchingVariant.price !== undefined && matchingVariant.price !== null
             ? Number(matchingVariant.price)
             : unitPrice;
+        if (typeof (matchingVariant as any).priceSgd === 'number' && (matchingVariant as any).priceSgd > 0) {
+          explicitSgdPrice = Number((matchingVariant as any).priceSgd);
+        }
         availableStock = Number(matchingVariant.quantity) || 0;
       }
 
@@ -125,6 +137,12 @@ export async function POST(request: NextRequest) {
       subtotal += itemSubtotal;
       totalGst += itemGst;
 
+      const sgdUnit = convertInrToSgd(unitPrice, explicitSgdPrice);
+      const sgdItemSub = sgdUnit * requestedQty;
+      const sgdItemGst = (sgdItemSub * gstRate) / 100;
+      sgdSubtotal += sgdItemSub;
+      sgdTotalGst += sgdItemGst;
+
       validatedItems.push({
         productId: String(product._id),
         name: product.name,
@@ -139,6 +157,7 @@ export async function POST(request: NextRequest) {
     subtotal = Math.round(subtotal);
     totalGst = Math.round(totalGst);
     const totalAmount = subtotal + totalGst;
+    const sgdTotalAmount = Math.round((sgdSubtotal + sgdTotalGst) * 100) / 100;
 
     if (totalAmount <= 0) {
       return NextResponse.json(
@@ -154,11 +173,18 @@ export async function POST(request: NextRequest) {
 
     // 4. Create Gateway Order with Razorpay
     const { keyId } = getRazorpayKeys();
+    const useSgdInRazorpay =
+      region === 'SG' && process.env.RAZORPAY_SG_CURRENCY?.toUpperCase() === 'SGD';
+    const rzpCurrency: 'INR' | 'SGD' = useSgdInRazorpay ? 'SGD' : 'INR';
+    const chargeAmount = useSgdInRazorpay ? sgdTotalAmount : totalAmount;
+
     const rzpOrder = await createRazorpayOrder({
-      amountInINR: totalAmount,
+      amount: chargeAmount,
+      currency: rzpCurrency,
       receipt: orderId,
       notes: {
         orderId,
+        region,
         customerName: customerName.trim(),
         customerPhone: customerPhone.trim(),
       },
@@ -168,6 +194,10 @@ export async function POST(request: NextRequest) {
     const newOrder = await Order.create({
       orderId,
       orderType: 'ONLINE',
+      region,
+      currency: rzpCurrency,
+      displayCurrency: region === 'SG' ? 'SGD' : 'INR',
+      displayAmount: region === 'SG' ? sgdTotalAmount : totalAmount,
       customerName: customerName.trim(),
       customerPhone: customerPhone.trim(),
       customerEmail: customerEmail?.trim() || '',
@@ -191,8 +221,10 @@ export async function POST(request: NextRequest) {
       'razorpay_order_created',
       {
         orderId,
+        region,
         razorpayOrderId: rzpOrder.id,
-        amount: totalAmount,
+        amount: chargeAmount,
+        currency: rzpCurrency,
         itemCount: validatedItems.length,
       },
       `order:${String(newOrder._id)}`
@@ -202,9 +234,11 @@ export async function POST(request: NextRequest) {
       success: true,
       orderId,
       razorpayOrderId: rzpOrder.id,
-      amount: totalAmount,
+      amount: chargeAmount,
       amountInPaise: rzpOrder.amount,
-      currency: 'INR',
+      currency: rzpCurrency,
+      displayCurrency: region === 'SG' ? 'SGD' : 'INR',
+      displayAmount: region === 'SG' ? sgdTotalAmount : totalAmount,
       keyId,
     });
   } catch (error: any) {

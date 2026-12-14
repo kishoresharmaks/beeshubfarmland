@@ -27,7 +27,15 @@ import SocialShareBar from '../SocialShareBar';
  * Shows detailed product specifications, variant selector, live stock indicators, and instant add-to-cart or enquiry.
  */
 export default function ProductQuickViewModal() {
-  const { quickViewProduct, setQuickViewProduct, addToCart, openQuoteModal } = useStore();
+  const {
+    quickViewProduct,
+    setQuickViewProduct,
+    addToCart,
+    openQuoteModal,
+    formatPrice,
+    localePath,
+    isSingapore,
+  } = useStore();
 
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | undefined>(undefined);
   const [quantity, setQuantity] = useState(1);
@@ -118,14 +126,14 @@ export default function ProductQuickViewModal() {
                 ) : (
                   <>
                     <span className="font-heading font-bold text-2xl text-[#202820]">
-                      ₹{activePrice.toLocaleString('en-IN')}
+                      {formatPrice(activePrice, selectedVariant?.priceSgd ?? quickViewProduct.priceSgd)}
                     </span>
                     {activeMrp && activeMrp > activePrice && (
                       <span className="text-sm text-[#64748B] line-through">
-                        ₹{activeMrp.toLocaleString('en-IN')}
+                        {formatPrice(activeMrp, selectedVariant?.mrpSgd ?? quickViewProduct.mrpSgd)}
                       </span>
                     )}
-                    {quickViewProduct.gst > 0 && (
+                    {!isSingapore && quickViewProduct.gst > 0 && (
                       <span className="text-xs text-[#64748B]">
                         (+{quickViewProduct.gst}% GST)
                       </span>
@@ -158,7 +166,7 @@ export default function ProductQuickViewModal() {
                         }`}
                       >
                         {formatVariantLabel(v.name)}{' '}
-                        {v.price > 0 ? `(₹${v.price.toLocaleString('en-IN')})` : '(Enquire)'}
+                        {v.price > 0 ? `(${formatPrice(v.price, v.priceSgd)})` : '(Enquire)'}
                       </button>
                     ))}
                   </div>
@@ -229,7 +237,7 @@ export default function ProductQuickViewModal() {
                 <SocialShareBar
                   title={formatProductDisplayName(quickViewProduct.name)}
                   description={quickViewProduct.description}
-                  path={getProductSlugUrl(quickViewProduct)}
+                  path={localePath(getProductSlugUrl(quickViewProduct))}
                   label="Share Product"
                 />
               </div>

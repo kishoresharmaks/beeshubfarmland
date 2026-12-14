@@ -1,11 +1,12 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import connectToDatabase from '@/lib/db';
 import Product from '@/models/Product';
 import { formatProductDisplayName, slugifyProduct } from '@/lib/productFormatting';
+import { SITE_BASE_URL, convertInrToSgd } from '@/lib/regionConfig';
 
 export const dynamic = 'force-dynamic';
 
-const BASE_URL = 'https://beeshubfarmland.com';
+const BASE_URL = SITE_BASE_URL;
 
 function escapeXml(value: string): string {
   return String(value || '')
@@ -24,8 +25,12 @@ function toAbsoluteUrl(urlOrPath: string): string {
   return `${BASE_URL}${clean.startsWith('/') ? '' : '/'}${clean}`;
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
+    const regionParam = request.nextUrl.searchParams.get('region')?.toUpperCase();
+    const isSingapore = regionParam === 'SG';
+    const currencyCode = isSingapore ? 'SGD' : 'INR';
+
     await connectToDatabase();
     const products = await Product.find({}).sort({ createdAt: -1 }).lean();
 
@@ -34,6 +39,10 @@ export async function GET() {
     for (const p of products as any[]) {
       let effectivePrice = Number(p.price || 0);
       let effectiveMrp = Number(p.mrp || 0);
+      let explicitSgdPrice: number | undefined =
+        typeof p.priceSgd === 'number' && p.priceSgd > 0 ? Number(p.priceSgd) : undefined;
+      let explicitSgdMrp: number | undefined =
+        typeof p.mrpSgd === 'number' && p.mrpSgd > 0 ? Number(p.mrpSgd) : undefined;
       let totalStock = Number(p.quantity || 0);
 
       if (Array.isArray(p.variants) && p.variants.length > 0) {
@@ -42,6 +51,12 @@ export async function GET() {
           positiveVariants.sort((a: any, b: any) => Number(a.price) - Number(b.price));
           effectivePrice = Number(positiveVariants[0].price);
           effectiveMrp = Number(positiveVariants[0].mrp || effectivePrice);
+          if (typeof positiveVariants[0].priceSgd === 'number' && positiveVariants[0].priceSgd > 0) {
+            explicitSgdPrice = Number(positiveVariants[0].priceSgd);
+          }
+          if (typeof positiveVariants[0].mrpSgd === 'number' && positiveVariants[0].mrpSgd > 0) {
+            explicitSgdMrp = Number(positiveVariants[0].mrpSgd);
+          }
         }
         const variantStock = p.variants.reduce(
           (sum: number, v: any) => sum + Number(v.quantity || 0),
@@ -57,13 +72,20 @@ export async function GET() {
         continue;
       }
 
+      const finalPrice = isSingapore
+        ? convertInrToSgd(effectivePrice, explicitSgdPrice)
+        : effectivePrice;
+      const finalMrp = isSingapore
+        ? convertInrToSgd(effectiveMrp, explicitSgdMrp)
+        : effectiveMrp;
+
       const title = formatProductDisplayName(p.name || 'Bees Hub Product').slice(0, 150);
       const description = String(p.description || title)
         .replace(/\r?\n+/g, ' ')
         .trim()
         .slice(0, 5000);
       const slug = slugifyProduct(p.name || '') || String(p._id);
-      const link = `${BASE_URL}/product/${slug}`;
+      const link = isSingapore ? `${BASE_URL}/sg/product/${slug}` : `${BASE_URL}/product/${slug}`;
       const imageLink = toAbsoluteUrl(p.image || '/images/beeshub-logo.png');
       const availability = totalStock > 0 ? 'in_stock' : 'out_of_stock';
       const brand = (p.brand && String(p.brand).trim()) || 'Bees Hub Farmland';
@@ -72,10 +94,10 @@ export async function GET() {
         .filter(Boolean)
         .join(' > ');
 
-      const hasDiscount = Number.isFinite(effectiveMrp) && effectiveMrp > effectivePrice;
-      const regularPriceStr = `${(hasDiscount ? effectiveMrp : effectivePrice).toFixed(2)} INR`;
+      const hasDiscount = Number.isFinite(finalMrp) && finalMrp > finalPrice;
+      const regularPriceStr = `${(hasDiscount ? finalMrp : finalPrice).toFixed(2)} ${currencyCode}`;
       const salePriceXml = hasDiscount
-        ? `\n      <g:sale_price>${effectivePrice.toFixed(2)} INR</g:sale_price>`
+        ? `\n      <g:sale_price>${finalPrice.toFixed(2)} ${currencyCode}</g:sale_price>`
         : '';
 
       itemsXml.push(`    <item>

@@ -21,8 +21,14 @@ import SocialShareBar from './SocialShareBar';
  * Bottom: Registered entity details, GSTIN, FSSAI, IEC, contact details, payment options & social links.
  */
 export default function Footer() {
-  const { companyConfig, setIsTrackingModalOpen, setSelectedCategory } = useStore();
-  const cleanPhone = companyConfig.phone.replace(/\D/g, '') || '9578784431';
+  const {
+    companyConfig,
+    setIsTrackingModalOpen,
+    setSelectedCategory,
+    isSingapore,
+    localePath,
+    regionContact,
+  } = useStore();
 
   return (
     <footer className="w-full bg-[#102E20] text-[#F7F4EB] pt-14 pb-8 border-t border-white/10">
@@ -46,33 +52,35 @@ export default function Footer() {
                   Bees Hub Farmland
                 </div>
                 <div className="text-[11px] text-[#E8EFE6]/80">
-                  Private Limited
+                  {isSingapore ? 'Singapore Storefront' : 'Private Limited'}
                 </div>
               </div>
             </div>
 
             <p className="text-xs text-[#E8EFE6]/80 leading-relaxed">
-              Farm-sourced honey, superfood powders, and wood cold-pressed oils from Kanyakumari District, Tamil Nadu for everyday households and commercial food partners.
+              {isSingapore
+                ? 'Farm-sourced forest honey, superfood powders, and wood cold-pressed oils from Kanyakumari District, Tamil Nadu for Singapore households.'
+                : 'Farm-sourced honey, superfood powders, and wood cold-pressed oils from Kanyakumari District, Tamil Nadu for everyday households and commercial food partners.'}
             </p>
 
             <ul className="space-y-2 text-xs text-[#E8EFE6]">
               <li>
-                <Link href="/about" className="hover:text-white transition-colors">
+                <Link href={localePath('/about')} className="hover:text-white transition-colors">
                   About Us
                 </Link>
               </li>
               <li>
-                <Link href="/#our-farm" className="hover:text-white transition-colors">
+                <Link href={localePath('/#our-farm')} className="hover:text-white transition-colors">
                   Our Farm
                 </Link>
               </li>
               <li>
-                <Link href="/contact" className="hover:text-white transition-colors">
+                <Link href={localePath('/contact')} className="hover:text-white transition-colors">
                   Contact
                 </Link>
               </li>
               <li>
-                <Link href="/blog" className="hover:text-white transition-colors">
+                <Link href={localePath('/blog')} className="hover:text-white transition-colors">
                   Farm Stories &amp; Blog
                 </Link>
               </li>
@@ -88,7 +96,7 @@ export default function Footer() {
               {STORE_CATEGORIES.map((cat) => (
                 <li key={cat.id}>
                   <Link
-                    href={`/shop?category=${encodeURIComponent(cat.id)}`}
+                    href={localePath(`/shop?category=${encodeURIComponent(cat.id)}`)}
                     onClick={() => setSelectedCategory(cat.id)}
                     className="hover:text-white transition-colors"
                   >
@@ -98,7 +106,7 @@ export default function Footer() {
               ))}
               <li>
                 <Link
-                  href="/shop"
+                  href={localePath('/shop')}
                   onClick={() => setSelectedCategory('All')}
                   className="font-semibold text-[#F7F4EB] hover:text-white transition-colors"
                 >
@@ -106,56 +114,88 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/gift" className="hover:text-white transition-colors">
+                <Link href={localePath('/gift')} className="hover:text-white transition-colors">
                   Gift Hampers
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Column 3: Business */}
+          {/* Column 3: Quality & Gifting (SG) or Business (IN) */}
           <div className="space-y-3">
             <h3 className="font-serif font-semibold text-base text-white">
-              Business
+              {isSingapore ? 'Quality & Gifting' : 'Business'}
             </h3>
-            <ul className="space-y-2 text-xs text-[#E8EFE6]/85">
-              <li>
-                <Link href="/services" className="hover:text-white transition-colors">
-                  Wholesale Supply
-                </Link>
-              </li>
-              <li>
-                <Link href="/private-label" className="hover:text-white transition-colors">
-                  Private Label &amp; Bottling
-                </Link>
-              </li>
-              <li>
-                <Link href="/services" className="hover:text-white transition-colors">
-                  Processing Services
-                </Link>
-              </li>
-              <li>
-                <Link href="/about#certifications" className="hover:text-white transition-colors">
-                  Quality Assurance
-                </Link>
-              </li>
-            </ul>
+            {isSingapore ? (
+              <ul className="space-y-2 text-xs text-[#E8EFE6]/85">
+                <li>
+                  <Link href="/sg/gift" className="hover:text-white transition-colors">
+                    Wellness Gift Hampers
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/sg/about#certifications" className="hover:text-white transition-colors">
+                    Lab Testing &amp; Quality
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/sg/blog" className="hover:text-white transition-colors">
+                    Honey &amp; Purity Guides
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/" className="hover:text-white transition-colors">
+                    India Storefront (INR)
+                  </Link>
+                </li>
+              </ul>
+            ) : (
+              <ul className="space-y-2 text-xs text-[#E8EFE6]/85">
+                <li>
+                  <Link href="/services" className="hover:text-white transition-colors">
+                    Wholesale Supply
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/private-label" className="hover:text-white transition-colors">
+                    Private Label &amp; Bottling
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/services" className="hover:text-white transition-colors">
+                    Processing Services
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/about#certifications" className="hover:text-white transition-colors">
+                    Quality Assurance
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/sg" className="hover:text-white transition-colors">
+                    Singapore Storefront (SGD)
+                  </Link>
+                </li>
+              </ul>
+            )}
 
             <div className="pt-3 space-y-2 text-xs text-[#E8EFE6]/85">
-              <div className="font-semibold text-white">Trade &amp; Support Desk</div>
+              <div className="font-semibold text-white">
+                {isSingapore ? 'Customer Support Desk' : 'Trade & Support Desk'}
+              </div>
               <a
-                href={`tel:+91${cleanPhone}`}
+                href={regionContact.telHref}
                 className="flex items-center gap-2 hover:text-white transition-colors"
               >
                 <Phone className="w-3.5 h-3.5 text-[#A97843]" />
-                <span>+91 {companyConfig.phone}</span>
+                <span>{regionContact.phoneDisplay}</span>
               </a>
               <a
-                href={`mailto:${companyConfig.email}`}
+                href={`mailto:${regionContact.email}`}
                 className="flex items-center gap-2 hover:text-white transition-colors"
               >
                 <Mail className="w-3.5 h-3.5 text-[#A97843]" />
-                <span>{companyConfig.email}</span>
+                <span>{regionContact.email}</span>
               </a>
             </div>
           </div>
@@ -176,27 +216,27 @@ export default function Footer() {
                 </button>
               </li>
               <li>
-                <Link href="/shipping-policy" className="hover:text-white transition-colors">
+                <Link href={localePath('/shipping-policy')} className="hover:text-white transition-colors">
                   Shipping Policy
                 </Link>
               </li>
               <li>
-                <Link href="/return-policy" className="hover:text-white transition-colors">
+                <Link href={localePath('/return-policy')} className="hover:text-white transition-colors">
                   Return &amp; Refund Policy
                 </Link>
               </li>
               <li>
-                <Link href="/privacy-policy" className="hover:text-white transition-colors">
+                <Link href={localePath('/privacy-policy')} className="hover:text-white transition-colors">
                   Privacy Policy
                 </Link>
               </li>
               <li>
-                <Link href="/terms" className="hover:text-white transition-colors">
+                <Link href={localePath('/terms')} className="hover:text-white transition-colors">
                   Terms &amp; Conditions
                 </Link>
               </li>
               <li>
-                <Link href="/#faq" className="hover:text-white transition-colors">
+                <Link href={localePath('/#faq')} className="hover:text-white transition-colors">
                   FAQs
                 </Link>
               </li>
@@ -210,16 +250,21 @@ export default function Footer() {
             <div className="flex items-start gap-2">
               <MapPin className="w-4 h-4 text-[#A97843] shrink-0 mt-0.5" />
               <p className="leading-relaxed">
-                <strong className="text-white">BEES HUB FARMLAND PRIVATE LIMITED</strong> · {companyConfig.address}
+                <strong className="text-white">BEES HUB FARMLAND PRIVATE LIMITED</strong> ·{' '}
+                {isSingapore
+                  ? 'Origin Farm & Apiary Office: Nagercoil, Kanyakumari District, Tamil Nadu – 629501, India'
+                  : companyConfig.address}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pl-6 text-[11px]">
               <span>
                 <strong className="text-white">FSSAI:</strong> {companyConfig.fssai}
               </span>
-              <span>
-                <strong className="text-white">GSTIN:</strong> {companyConfig.gstin}
-              </span>
+              {!isSingapore && (
+                <span>
+                  <strong className="text-white">GSTIN:</strong> {companyConfig.gstin}
+                </span>
+              )}
               <span>
                 <strong className="text-white">IEC:</strong> {companyConfig.iec}
               </span>
@@ -258,14 +303,24 @@ export default function Footer() {
               </a>
             </div>
             <SocialShareBar
-              title="Bees Hub Farmland | Pure Honey & Organic Products India"
-              description="Farm-sourced honey, superfood powders and cold-pressed oils from Kanyakumari, Tamil Nadu."
-              path="/"
+              title={
+                isSingapore
+                  ? 'Bees Hub Farmland Singapore | Pure Honey & Natural Products'
+                  : 'Bees Hub Farmland | Pure Honey & Organic Products India'
+              }
+              description={
+                isSingapore
+                  ? 'Farm-sourced honey, superfood powders and cold-pressed oils for Singapore households.'
+                  : 'Farm-sourced honey, superfood powders and cold-pressed oils from Kanyakumari, Tamil Nadu.'
+              }
+              path={localePath('/')}
               label="Share Site"
               dark
             />
             <p className="text-[11px] text-[#E8EFE6]/75">
-              Payments: UPI, Cards, NetBanking (Razorpay) &amp; Cash on Delivery
+              {isSingapore
+                ? 'Payments: Cards & Online Checkout (Razorpay) · WhatsApp Enquiry'
+                : 'Payments: UPI, Cards, NetBanking (Razorpay) & Cash on Delivery'}
             </p>
           </div>
         </div>
@@ -275,7 +330,11 @@ export default function Footer() {
           <p>
             © {new Date().getFullYear()} BEES HUB FARMLAND PRIVATE LIMITED. All rights reserved.
           </p>
-          <p>Nagercoil, Kanyakumari District, Tamil Nadu – 629501, India</p>
+          <p>
+            {isSingapore
+              ? 'Serving Singapore · Sourced from Kanyakumari, India'
+              : 'Nagercoil, Kanyakumari District, Tamil Nadu – 629501, India'}
+          </p>
         </div>
       </div>
     </footer>

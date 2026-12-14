@@ -27,11 +27,13 @@ import CartDrawer from './store-bridge/CartDrawer';
 import CheckoutModal from './store-bridge/CheckoutModal';
 import ProductQuickViewModal from './store-bridge/ProductQuickViewModal';
 import OrderTrackingModal from './store-bridge/OrderTrackingModal';
+import { useStore } from '@/context/StoreContext';
 
 /**
- * Bees Hub Farmland Redesigned Storefront (17-Section Editorial B2C + B2B Homepage)
+ * Bees Hub Farmland Redesigned Storefront (B2C + B2B in India, B2C Retail & Gifting in Singapore)
  */
 export default function StoreThemeV2() {
+  const { isSingapore } = useStore();
   return (
     <div className="min-h-screen bg-white text-[#202820] flex flex-col justify-between selection:bg-[#E8EFE6] selection:text-[#102E20]">
       {/* Razorpay Checkout SDK Script */}
@@ -68,17 +70,21 @@ export default function StoreThemeV2() {
         {/* 8. Our Farm & Sourcing Story */}
         <OurFarmSection />
 
-        {/* 9. B2B Business Solutions */}
-        <B2BSolutionsSection />
+        {!isSingapore && (
+          <>
+            {/* 9. B2B Business Solutions */}
+            <B2BSolutionsSection />
 
-        {/* 10. Who We Serve */}
-        <WhoWeServeSection />
+            {/* 10. Who We Serve */}
+            <WhoWeServeSection />
 
-        {/* 11. Manufacturing & Quality Process */}
-        <ManufacturingQualitySection />
+            {/* 11. Manufacturing & Quality Process */}
+            <ManufacturingQualitySection />
 
-        {/* 12. How Wholesale Ordering Works */}
-        <WholesaleProcessSection />
+            {/* 12. How Wholesale Ordering Works */}
+            <WholesaleProcessSection />
+          </>
+        )}
 
         {/* 13. Quality Assurance, Transparency & Support */}
         <QualityAssuranceSection />

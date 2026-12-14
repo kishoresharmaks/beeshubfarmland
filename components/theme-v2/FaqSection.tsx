@@ -4,19 +4,19 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { ChevronDown } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
-import { RETAIL_FAQS, WHOLESALE_FAQS } from '@/lib/faqData';
+import { RETAIL_FAQS, WHOLESALE_FAQS, SG_RETAIL_FAQS } from '@/lib/faqData';
 
 /**
  * Section 15: FAQ
- * Accessible accordion separated into Retail and Wholesale tabs.
+ * Accessible accordion separated into Retail and Wholesale tabs (Retail-only in Singapore).
  */
 export default function FaqSection() {
-  const { settings } = useStore();
+  const { settings, isSingapore, localePath } = useStore();
   const [activeTab, setActiveTab] = useState<'retail' | 'wholesale'>('retail');
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
-  const retailItems = RETAIL_FAQS.map((item, idx) => {
-    if (idx === 1) {
+  const retailItems = (isSingapore ? SG_RETAIL_FAQS : RETAIL_FAQS).map((item, idx) => {
+    if (!isSingapore && idx === 1) {
       const onlineOn = settings?.enableOnlinePayment ?? settings?.enableUPI ?? true;
       const codOn = settings?.enableCOD ?? true;
       const methods: string[] = [];
@@ -33,7 +33,7 @@ export default function FaqSection() {
     return item;
   });
 
-  const activeItems = activeTab === 'retail' ? retailItems : WHOLESALE_FAQS;
+  const activeItems = !isSingapore && activeTab === 'wholesale' ? WHOLESALE_FAQS : retailItems;
 
   return (
     <section id="faq" className="w-full py-14 sm:py-20 bg-white border-b border-[#E4E7E1]">
@@ -47,40 +47,42 @@ export default function FaqSection() {
           </h2>
 
           {/* Accessible Category Tabs */}
-          <div role="tablist" aria-label="FAQ Categories" className="inline-flex p-1 rounded-full bg-[#F7F4EB] border border-[#E4E7E1] mt-2">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'retail'}
-              onClick={() => {
-                setActiveTab('retail');
-                setOpenIndex(0);
-              }}
-              className={`px-5 py-2 rounded-full text-xs font-semibold transition-colors ${
-                activeTab === 'retail'
-                  ? 'bg-[#173F2B] text-white shadow-xs'
-                  : 'text-[#6B756B] hover:text-[#202820]'
-              }`}
-            >
-              Retail Customers
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'wholesale'}
-              onClick={() => {
-                setActiveTab('wholesale');
-                setOpenIndex(0);
-              }}
-              className={`px-5 py-2 rounded-full text-xs font-semibold transition-colors ${
-                activeTab === 'wholesale'
-                  ? 'bg-[#173F2B] text-white shadow-xs'
-                  : 'text-[#6B756B] hover:text-[#202820]'
-              }`}
-            >
-              Wholesale &amp; B2B
-            </button>
-          </div>
+          {!isSingapore && (
+            <div role="tablist" aria-label="FAQ Categories" className="inline-flex p-1 rounded-full bg-[#F7F4EB] border border-[#E4E7E1] mt-2">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'retail'}
+                onClick={() => {
+                  setActiveTab('retail');
+                  setOpenIndex(0);
+                }}
+                className={`px-5 py-2 rounded-full text-xs font-semibold transition-colors ${
+                  activeTab === 'retail'
+                    ? 'bg-[#173F2B] text-white shadow-xs'
+                    : 'text-[#6B756B] hover:text-[#202820]'
+                }`}
+              >
+                Retail Customers
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'wholesale'}
+                onClick={() => {
+                  setActiveTab('wholesale');
+                  setOpenIndex(0);
+                }}
+                className={`px-5 py-2 rounded-full text-xs font-semibold transition-colors ${
+                  activeTab === 'wholesale'
+                    ? 'bg-[#173F2B] text-white shadow-xs'
+                    : 'text-[#6B756B] hover:text-[#202820]'
+                }`}
+              >
+                Wholesale &amp; B2B
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="space-y-3">
@@ -137,11 +139,11 @@ export default function FaqSection() {
 
         <div className="text-center text-xs text-[#6B756B]">
           Need policy details? View our{' '}
-          <Link href="/shipping-policy" className="text-[#173F2B] font-semibold hover:underline">
+          <Link href={localePath('/shipping-policy')} className="text-[#173F2B] font-semibold hover:underline">
             Shipping Policy
           </Link>{' '}
           or{' '}
-          <Link href="/return-policy" className="text-[#173F2B] font-semibold hover:underline">
+          <Link href={localePath('/return-policy')} className="text-[#173F2B] font-semibold hover:underline">
             Return &amp; Refund Policy
           </Link>
           .

@@ -12,6 +12,7 @@ import CheckoutModal from '@/components/theme-v2/store-bridge/CheckoutModal';
 import ProductQuickViewModal from '@/components/theme-v2/store-bridge/ProductQuickViewModal';
 import OrderTrackingModal from '@/components/theme-v2/store-bridge/OrderTrackingModal';
 import QuoteModal from '@/components/theme-v2/QuoteModal';
+import { buildRegionAlternates } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,9 +20,7 @@ export const metadata: Metadata = {
   title: 'Shop Pure Honey, Oils & Superfood Powders',
   description:
     'Shop farm-sourced forest honey, dates powder, dates coffee, Nendran banana powder, cold-pressed oils, and makhana directly from Bees Hub Farmland.',
-  alternates: {
-    canonical: 'https://beeshubfarmland.com/shop',
-  },
+  alternates: buildRegionAlternates('/shop', 'IN', true),
 };
 
 export default async function ShopPage() {

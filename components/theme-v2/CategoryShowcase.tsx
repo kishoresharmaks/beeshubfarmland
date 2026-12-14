@@ -12,7 +12,7 @@ import { STORE_CATEGORIES, normalizeStoreCategory } from '@/lib/productFormattin
  * Displays only actual non-empty categories derived from live inventory.
  */
 export default function CategoryShowcase() {
-  const { products, setSelectedCategory } = useStore();
+  const { products, setSelectedCategory, localePath, isSingapore } = useStore();
 
   const categoriesWithCounts = STORE_CATEGORIES.map((cat) => {
     const count = products.filter((p) => normalizeStoreCategory(p) === cat.id).length;
@@ -31,12 +31,14 @@ export default function CategoryShowcase() {
               Shop by Category
             </h2>
             <p className="text-sm text-[#6B756B] leading-relaxed">
-              Explore natural honey, solar-dehydrated superfood powders, and wood cold-pressed oils directly from our Tamil Nadu operations.
+              {isSingapore
+                ? 'Explore natural forest honey, solar-dehydrated superfood powders, and wood cold-pressed oils curated for Singapore homes.'
+                : 'Explore natural honey, solar-dehydrated superfood powders, and wood cold-pressed oils directly from our Tamil Nadu operations.'}
             </p>
           </div>
 
           <Link
-            href="/shop"
+            href={localePath('/shop')}
             className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#173F2B] hover:text-[#102E20] shrink-0 group"
           >
             <span>Browse Full Catalog</span>
@@ -48,7 +50,7 @@ export default function CategoryShowcase() {
           {categoriesWithCounts.map((cat) => (
             <Link
               key={cat.id}
-              href={`/shop?category=${encodeURIComponent(cat.id)}`}
+              href={localePath(`/shop?category=${encodeURIComponent(cat.id)}`)}
               onClick={() => setSelectedCategory(cat.id)}
               className="group bg-[#F7F4EB]/60 hover:bg-white rounded-2xl border border-[#E4E7E1] hover:border-[#173F2B]/40 p-3.5 transition-all duration-200 hover:shadow-hover flex flex-col justify-between"
             >

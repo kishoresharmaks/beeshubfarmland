@@ -2,18 +2,19 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Phone, MessageCircle, Briefcase, ShoppingBag } from 'lucide-react';
+import { Phone, MessageCircle, Briefcase, Gift, ShoppingBag } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 
 /**
  * Floating WhatsApp Customer Support + Mobile Quick Action Bar
  */
 export default function FloatingActions() {
-  const { companyConfig, openQuoteModal } = useStore();
+  const { openQuoteModal, isSingapore, localePath, regionContact } = useStore();
 
-  const cleanPhone = companyConfig.phone.replace(/\D/g, '') || '9578784431';
-  const whatsappUrl = `https://wa.me/91${cleanPhone}?text=${encodeURIComponent(
-    'Hello Bees Hub Farmland Team, I would like to enquire about your products and supply options.'
+  const whatsappUrl = `${regionContact.whatsappBase}?text=${encodeURIComponent(
+    isSingapore
+      ? 'Hello Bees Hub Farmland Team, I am browsing from Singapore and would like to enquire about your products.'
+      : 'Hello Bees Hub Farmland Team, I would like to enquire about your products and supply options.'
   )}`;
 
   return (
@@ -21,7 +22,7 @@ export default function FloatingActions() {
       {/* Floating Support Buttons (Bottom Right) */}
       <div className="fixed bottom-20 sm:bottom-6 right-4 sm:right-6 z-40 flex flex-col gap-2.5 items-end">
         <a
-          href={`tel:+91${cleanPhone}`}
+          href={regionContact.telHref}
           className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#173F2B] hover:bg-[#102E20] text-white flex items-center justify-center shadow-lg transition-transform hover:scale-105 border-2 border-white"
           title="Call Bees Hub Farmland"
           aria-label="Call Bees Hub Farmland"
@@ -43,17 +44,27 @@ export default function FloatingActions() {
 
       {/* Mobile Bottom Paired Action Bar */}
       <div className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E4E7E1] px-3 py-2 flex items-center gap-2.5 shadow-xl">
-        <button
-          type="button"
-          onClick={() => openQuoteModal(undefined, 'WHOLESALE')}
-          className="flex-1 py-2.5 rounded-full bg-[#A97843] text-white font-semibold text-xs flex items-center justify-center gap-1.5"
-        >
-          <Briefcase className="w-3.5 h-3.5" />
-          <span>Wholesale Quote</span>
-        </button>
+        {isSingapore ? (
+          <Link
+            href={localePath('/gift')}
+            className="flex-1 py-2.5 rounded-full bg-[#A97843] text-white font-semibold text-xs flex items-center justify-center gap-1.5"
+          >
+            <Gift className="w-3.5 h-3.5" />
+            <span>Gift Hampers</span>
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={() => openQuoteModal(undefined, 'WHOLESALE')}
+            className="flex-1 py-2.5 rounded-full bg-[#A97843] text-white font-semibold text-xs flex items-center justify-center gap-1.5"
+          >
+            <Briefcase className="w-3.5 h-3.5" />
+            <span>Wholesale Quote</span>
+          </button>
+        )}
 
         <Link
-          href="/shop"
+          href={localePath('/shop')}
           className="flex-1 py-2.5 rounded-full bg-[#173F2B] text-white font-semibold text-xs flex items-center justify-center gap-1.5"
         >
           <ShoppingBag className="w-3.5 h-3.5" />

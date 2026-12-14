@@ -11,17 +11,17 @@ import { useStore } from '@/context/StoreContext';
  * Links to /about#certifications for full company registration details.
  */
 export default function TrustCertificationStrip() {
-  const { companyConfig } = useStore();
+  const { companyConfig, localePath, isSingapore } = useStore();
 
   const credentials = [
     {
-      title: 'FSSAI Central Licensed',
+      title: isSingapore ? 'Origin Food Safety Licensed' : 'FSSAI Central Licensed',
       detail: `License #${companyConfig.fssai}`,
       icon: ShieldCheck,
     },
     {
       title: 'GMP & Organic Certified',
-      detail: 'Cleanroom & Farmgate Operations',
+      detail: isSingapore ? 'Cleanroom Farmgate Sourcing' : 'Cleanroom & Farmgate Operations',
       icon: Award,
     },
     {
@@ -30,7 +30,7 @@ export default function TrustCertificationStrip() {
       icon: CheckCircle2,
     },
     {
-      title: 'Import Export Code (IEC)',
+      title: isSingapore ? 'Export & Import Ready' : 'Import Export Code (IEC)',
       detail: `IEC ${companyConfig.iec}`,
       icon: Globe2,
     },
@@ -53,7 +53,7 @@ export default function TrustCertificationStrip() {
             return (
               <Link
                 key={cred.title}
-                href="/about#certifications"
+                href={localePath('/about#certifications')}
                 className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-white border border-[#E4E7E1] hover:border-[#173F2B]/40 hover:shadow-card transition-all group"
               >
                 <div className="w-9 h-9 rounded-xl bg-[#E8EFE6] text-[#173F2B] flex items-center justify-center shrink-0 group-hover:bg-[#173F2B] group-hover:text-white transition-colors">

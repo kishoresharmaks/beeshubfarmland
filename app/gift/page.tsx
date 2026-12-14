@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import GiftClient from './GiftClient';
+import { buildRegionAlternates } from '@/lib/seo';
 
 export const metadata: Metadata = {
   title: 'Wedding Return Gift Hampers & Corporate Chests',
@@ -17,9 +18,7 @@ export const metadata: Metadata = {
     'BeesHub Farmland Event Hampers',
     'South India Wedding Favors',
   ],
-  alternates: {
-    canonical: 'https://beeshubfarmland.com/gift',
-  },
+  alternates: buildRegionAlternates('/gift', 'IN', true),
   openGraph: {
     title: 'Wedding Return Gift Hampers & Corporate Wellness Chests | BeesHub Farmland',
     description:

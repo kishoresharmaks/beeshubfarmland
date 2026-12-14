@@ -5,6 +5,8 @@ export interface IProductVariant {
   name: string;      // e.g. "250g", "500g", "1kg"
   mrp: number;       // e.g. 250
   price: number;     // e.g. 199
+  mrpSgd?: number;
+  priceSgd?: number;
   quantity: number;  // stock for variant
   discount?: number;
 }
@@ -16,6 +18,8 @@ export interface IProduct extends Document {
   homepageImage?: string;
   mrp: number;
   price: number;
+  mrpSgd?: number;
+  priceSgd?: number;
   discount?: number;
   quantity: number;
   gst: number;
@@ -40,6 +44,8 @@ const VariantSchema: Schema = new Schema({
   name: { type: String, required: true },
   mrp: { type: Number, required: true, min: 0 },
   price: { type: Number, required: true, min: 0 },
+  mrpSgd: { type: Number, min: 0 },
+  priceSgd: { type: Number, min: 0 },
   quantity: { type: Number, required: true, min: 0, default: 10 },
   discount: { type: Number, default: 0 },
 });
@@ -62,6 +68,8 @@ const ProductSchema: Schema = new Schema(
     homepageImage: { type: String, default: '', trim: true },
     mrp: { type: Number, required: true, min: 0 },
     price: { type: Number, required: true, min: 0 },
+    mrpSgd: { type: Number, min: 0 },
+    priceSgd: { type: Number, min: 0 },
     discount: { type: Number, default: 0 },
     quantity: { type: Number, required: true, min: 0, default: 1 },
     gst: { type: Number, required: true, min: 0, default: 18 },

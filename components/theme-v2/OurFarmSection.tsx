@@ -4,18 +4,28 @@ import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, MapPin } from 'lucide-react';
+import { useStore } from '@/context/StoreContext';
 
 /**
  * Section 8: Our Farm and Sourcing Story
  * Editorial two-column section highlighting Kanyakumari, Tamil Nadu roots and processing practices.
  */
 export default function OurFarmSection() {
-  const highlights = [
-    'Western Ghats apiary networks for raw, unheated forest honey',
-    'Controlled solar dehydration facilities in Kanyakumari for fruit & leaf powders',
-    'Traditional wood cold-press (Marachekku) milling for virgin coconut, sesame & groundnut oils',
-    'FSSAI Central, ISO 9001:2015, ISO 22000:2018 & GMP certified processing',
-  ];
+  const { isSingapore, localePath } = useStore();
+
+  const highlights = isSingapore
+    ? [
+        'Western Ghats apiary networks for raw, unheated forest honey',
+        'Gentle low-temperature solar dehydration for fruit & leaf powders',
+        'Traditional wood cold-press (Marachekku) milling for virgin coconut, sesame & groundnut oils',
+        'ISO 9001:2015, ISO 22000:2018 & GMP food-safety certified origin',
+      ]
+    : [
+        'Western Ghats apiary networks for raw, unheated forest honey',
+        'Controlled solar dehydration facilities in Kanyakumari for fruit & leaf powders',
+        'Traditional wood cold-press (Marachekku) milling for virgin coconut, sesame & groundnut oils',
+        'FSSAI Central, ISO 9001:2015, ISO 22000:2018 & GMP certified processing',
+      ];
 
   return (
     <section id="our-farm" className="w-full py-14 sm:py-24 bg-[#F7F4EB] border-b border-[#E4E7E1]">
@@ -67,10 +77,14 @@ export default function OurFarmSection() {
 
             <div className="space-y-3 text-sm text-[#6B756B] leading-relaxed">
               <p>
-                Headquartered in Nagercoil, Kanyakumari District, Tamil Nadu, Bees Hub Farmland Private Limited connects regional agricultural harvests and Western Ghats apiculture directly with households and food brands across India.
+                {isSingapore
+                  ? 'Headquartered in Kanyakumari District at the southern tip of India, Bees Hub Farmland brings Western Ghats forest honey and traditional farm harvests directly to wellness-conscious households in Singapore.'
+                  : 'Headquartered in Nagercoil, Kanyakumari District, Tamil Nadu, Bees Hub Farmland Private Limited connects regional agricultural harvests and Western Ghats apiculture directly with households and food brands across India.'}
               </p>
               <p>
-                Our processing facility brings together raw honey extraction, low-temperature solar tray dehydration, traditional wood cold-press oil milling, and cleanroom packaging—preserving native aroma, colour, and nutritional integrity without artificial fillers or preservatives.
+                {isSingapore
+                  ? 'From raw cold-extracted honey to sun-dried fruit powders and traditional wood-pressed virgin oils, every retail jar and pouch is sealed fresh to preserve native aroma, colour, and nutritional integrity—with zero artificial fillers or preservatives.'
+                  : 'Our processing facility brings together raw honey extraction, low-temperature solar tray dehydration, traditional wood cold-press oil milling, and cleanroom packaging—preserving native aroma, colour, and nutritional integrity without artificial fillers or preservatives.'}
               </p>
             </div>
 
@@ -85,7 +99,7 @@ export default function OurFarmSection() {
 
             <div className="pt-2">
               <Link
-                href="/about"
+                href={localePath('/about')}
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#173F2B] hover:bg-[#102E20] text-white font-semibold text-xs sm:text-sm transition-colors"
               >
                 <span>About Our Farm</span>

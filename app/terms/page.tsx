@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import PolicyPageShell from '@/components/theme-v2/PolicyPageShell';
 import { getCompanyConfig } from '@/lib/companyConfig';
+import { buildRegionAlternates } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,7 +9,7 @@ export const metadata: Metadata = {
   title: 'Terms and Conditions',
   description:
     'Terms governing retail purchases, wholesale quotations, and private-label enquiries with BEES HUB FARMLAND PRIVATE LIMITED.',
-  alternates: { canonical: 'https://beeshubfarmland.com/terms' },
+  alternates: buildRegionAlternates('/terms', 'IN', true),
 };
 
 export default function TermsPage() {

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import connectToDatabase from '@/lib/db';
 import BlogPost from '@/models/BlogPost';
 import BlogHubClient from './BlogHubClient';
+import { buildRegionAlternates } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,9 +10,7 @@ export const metadata: Metadata = {
   title: 'The Farmland Journal — Farm & Purity Stories',
   description:
     'Read guides on pure forest honey, dehydrated Nendran banana and dates powders, wood cold-pressed oils, and Kanyakumari farming from Bees Hub Farmland.',
-  alternates: {
-    canonical: 'https://beeshubfarmland.com/blog',
-  },
+  alternates: buildRegionAlternates('/blog', 'IN', true),
   openGraph: {
     title: 'The Farmland Journal | Bees Hub Farmland',
     description:
