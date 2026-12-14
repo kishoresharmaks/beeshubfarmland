@@ -14,7 +14,6 @@ interface SitemapEntry {
   lastModified: Date;
   changeFrequency: 'daily' | 'weekly' | 'monthly';
   priority: number;
-  alternates?: Record<string, string>;
 }
 
 function escapeXml(str: string): string {
@@ -26,20 +25,11 @@ function escapeXml(str: string): string {
     .replace(/'/g, '&apos;');
 }
 
-function sharedAlternates(inPath: string): Record<string, string> {
-  const cleanIn = inPath === '/' ? '' : inPath;
-  const cleanSg = inPath === '/' ? '/sg' : `/sg${inPath}`;
-  return {
-    'en-IN': `${SITE_BASE_URL}${cleanIn}`,
-    'en-SG': `${SITE_BASE_URL}${cleanSg}`,
-  };
-}
-
 export async function GET() {
   const baseUrl = SITE_BASE_URL;
   const now = new Date();
 
-  const sharedStaticRoutes: Array<{
+  const sharedStaticPaths: Array<{
     path: string;
     changeFrequency: 'daily' | 'weekly' | 'monthly';
     priority: number;
@@ -63,13 +53,12 @@ export async function GET() {
   ];
 
   const staticRoutes: SitemapEntry[] = [
-    ...sharedStaticRoutes.flatMap((r) => {
-      const alts = sharedAlternates(r.path);
+    ...sharedStaticPaths.flatMap((r) => {
       const inUrl = r.path === '/' ? baseUrl : `${baseUrl}${r.path}`;
       const sgUrl = r.path === '/' ? `${baseUrl}/sg` : `${baseUrl}/sg${r.path}`;
       return [
-        { url: inUrl, lastModified: now, changeFrequency: r.changeFrequency, priority: r.priority, alternates: alts },
-        { url: sgUrl, lastModified: now, changeFrequency: r.changeFrequency, priority: r.priority, alternates: alts },
+        { url: inUrl, lastModified: now, changeFrequency: r.changeFrequency, priority: r.priority },
+        { url: sgUrl, lastModified: now, changeFrequency: r.changeFrequency, priority: r.priority },
       ];
     }),
     ...indiaOnlyRoutes,
@@ -88,20 +77,18 @@ export async function GET() {
     const productUrls: SitemapEntry[] = products.flatMap((item: any) => {
       const path = `/product/${slugifyProduct(item.name) || item._id}`;
       const lastModified = item.updatedAt ? new Date(item.updatedAt) : now;
-      const alts = sharedAlternates(path);
       return [
-        { url: `${baseUrl}${path}`, lastModified, changeFrequency: 'weekly', priority: 0.8, alternates: alts },
-        { url: `${baseUrl}/sg${path}`, lastModified, changeFrequency: 'weekly', priority: 0.8, alternates: alts },
+        { url: `${baseUrl}${path}`, lastModified, changeFrequency: 'weekly', priority: 0.8 },
+        { url: `${baseUrl}/sg${path}`, lastModified, changeFrequency: 'weekly', priority: 0.8 },
       ];
     });
 
     const blogUrls: SitemapEntry[] = blogPosts.flatMap((post: any) => {
       const path = `/blog/${post.slug}`;
       const lastModified = post.updatedAt ? new Date(post.updatedAt) : now;
-      const alts = sharedAlternates(path);
       return [
-        { url: `${baseUrl}${path}`, lastModified, changeFrequency: 'weekly', priority: 0.7, alternates: alts },
-        { url: `${baseUrl}/sg${path}`, lastModified, changeFrequency: 'weekly', priority: 0.7, alternates: alts },
+        { url: `${baseUrl}${path}`, lastModified, changeFrequency: 'weekly', priority: 0.7 },
+        { url: `${baseUrl}/sg${path}`, lastModified, changeFrequency: 'weekly', priority: 0.7 },
       ];
     });
 
@@ -117,10 +104,9 @@ export async function GET() {
           return [{ url: `${baseUrl}${path}`, lastModified, changeFrequency: 'weekly', priority: 0.85 }];
         }
 
-        const alts = sharedAlternates(path);
         return [
-          { url: `${baseUrl}${path}`, lastModified, changeFrequency: 'weekly', priority: 0.85, alternates: alts },
-          { url: `${baseUrl}/sg${path}`, lastModified, changeFrequency: 'weekly', priority: 0.85, alternates: alts },
+          { url: `${baseUrl}${path}`, lastModified, changeFrequency: 'weekly', priority: 0.85 },
+          { url: `${baseUrl}/sg${path}`, lastModified, changeFrequency: 'weekly', priority: 0.85 },
         ];
       });
 
@@ -136,33 +122,20 @@ export async function GET() {
   }
 
   const urlsXml = entries
-    .map((entry) => {
-      const altLinks = entry.alternates
-        ? Object.entries(entry.alternates)
-            .map(
-              ([lang, href]) =>
-                `    <xhtml:link rel="alternate" hreflang="${escapeXml(lang)}" href="${escapeXml(href)}" />`
-            )
-            .join('\n')
-        : '';
-
-      return [
+    .map((entry) =>
+      [
         '  <url>',
         `    <loc>${escapeXml(entry.url)}</loc>`,
-        altLinks,
         `    <lastmod>${entry.lastModified.toISOString()}</lastmod>`,
         `    <changefreq>${entry.changeFrequency}</changefreq>`,
         `    <priority>${entry.priority}</priority>`,
         '  </url>',
-      ]
-        .filter(Boolean)
-        .join('\n');
-    })
+      ].join('\n')
+    )
     .join('\n');
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<?xml-stylesheet type="text/xsl" href="/sitemap.xsl"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urlsXml}
 </urlset>
 `;
