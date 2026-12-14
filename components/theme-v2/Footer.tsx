@@ -246,15 +246,27 @@ export default function Footer() {
 
         {/* Registered Details, Socials & Payment Options */}
         <div className="pt-8 border-t border-white/15 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start text-xs text-[#E8EFE6]/80">
-          <div className="lg:col-span-8 space-y-2">
-            <div className="flex items-start gap-2">
+          <div className="lg:col-span-8 space-y-3">
+            <div className="flex items-start gap-2.5">
               <MapPin className="w-4 h-4 text-[#A97843] shrink-0 mt-0.5" />
-              <p className="leading-relaxed">
-                <strong className="text-white">BEES HUB FARMLAND PRIVATE LIMITED</strong> ·{' '}
-                {isSingapore
-                  ? 'Origin Farm & Apiary Office: Nagercoil, Kanyakumari District, Tamil Nadu – 629501, India'
-                  : companyConfig.address}
-              </p>
+              <address className="not-italic leading-relaxed text-[#E8EFE6]/90">
+                <strong className="text-white block mb-0.5">BEES HUB FARMLAND PRIVATE LIMITED</strong>
+                {(() => {
+                  const cleanAddr = (companyConfig.address || '').replace(/^Factory\s*:\s*/i, '').trim();
+                  if (!cleanAddr || /2\/26-1/i.test(cleanAddr)) {
+                    return (
+                      <>
+                        Door No :2/26-1,
+                        <br />
+                        MUHILANVILAI, Monikettipottal-Post,
+                        <br />
+                        Nagercoil, Kanayakumari-District, Pin - 629501.
+                      </>
+                    );
+                  }
+                  return cleanAddr;
+                })()}
+              </address>
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pl-6 text-[11px]">
               <span>
@@ -269,6 +281,49 @@ export default function Footer() {
                 <strong className="text-white">IEC:</strong> {companyConfig.iec}
               </span>
               <span>{companyConfig.certifications}</span>
+            </div>
+
+            {/* Certification SVG Logos (GMP, Organic, ISO 9001:2015, ISO 22000:2018) */}
+            <div className="pl-6 pt-1 flex flex-wrap items-center gap-2.5">
+              {[
+                {
+                  src: '/images/certifications/gmp-certified.svg',
+                  alt: 'GMP Certified',
+                  label: 'GMP Certified',
+                },
+                {
+                  src: '/images/certifications/organic-certified.svg',
+                  alt: 'Organic Certified',
+                  label: 'Organic Certified',
+                },
+                {
+                  src: '/images/certifications/iso-9001-2015.svg',
+                  alt: 'ISO 9001:2015 Certified',
+                  label: 'ISO 9001:2015',
+                },
+                {
+                  src: '/images/certifications/iso-22000-2018.svg',
+                  alt: 'ISO 22000:2018 Certified',
+                  label: 'ISO 22000:2018',
+                },
+              ].map((badge) => (
+                <div
+                  key={badge.label}
+                  className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-white/10 border border-white/15 backdrop-blur-xs"
+                  title={badge.alt}
+                >
+                  <img
+                    src={badge.src}
+                    alt={badge.alt}
+                    width={32}
+                    height={32}
+                    className="w-7 h-7 object-contain shrink-0 rounded-md"
+                  />
+                  <span className="text-[11px] font-semibold text-white whitespace-nowrap">
+                    {badge.label}
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
 

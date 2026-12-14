@@ -102,10 +102,16 @@ export default async function AboutPage() {
                   <p className="font-mono text-xs font-bold text-[#173F2B]">{company.iec}</p>
                 </div>
 
-                <div className="p-5 rounded-2xl bg-[#F7F4EB]/60 border border-[#E4E7E1] space-y-2">
+                <div className="p-5 rounded-2xl bg-[#F7F4EB]/60 border border-[#E4E7E1] space-y-2.5">
                   <Award className="w-5 h-5 text-[#173F2B]" />
                   <h3 className="font-semibold text-sm text-[#202820]">Quality &amp; Safety Standards</h3>
                   <p className="text-xs text-[#6B756B] leading-relaxed">{company.certifications}</p>
+                  <div className="flex items-center gap-2 pt-1">
+                    <img src="/images/certifications/gmp-certified.svg" alt="GMP Certified" width={32} height={32} className="w-8 h-8 object-contain rounded-md border border-[#E4E7E1] bg-white p-0.5" />
+                    <img src="/images/certifications/organic-certified.svg" alt="Organic Certified" width={32} height={32} className="w-8 h-8 object-contain rounded-md border border-[#E4E7E1] bg-white p-0.5" />
+                    <img src="/images/certifications/iso-9001-2015.svg" alt="ISO 9001:2015" width={32} height={32} className="w-8 h-8 object-contain rounded-md border border-[#E4E7E1] bg-white p-0.5" />
+                    <img src="/images/certifications/iso-22000-2018.svg" alt="ISO 22000:2018" width={32} height={32} className="w-8 h-8 object-contain rounded-md border border-[#E4E7E1] bg-white p-0.5" />
+                  </div>
                 </div>
               </div>
 
