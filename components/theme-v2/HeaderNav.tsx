@@ -51,8 +51,19 @@ export default function HeaderNav() {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const shopDropdownRef = useRef<HTMLDivElement>(null);
   const hoverOpenedAtRef = useRef<number>(0);
+  const closeDropdownTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pinnedByClickRef = useRef<boolean>(false);
+
+  const clearCloseTimer = () => {
+    if (closeDropdownTimeoutRef.current) {
+      clearTimeout(closeDropdownTimeoutRef.current);
+      closeDropdownTimeoutRef.current = null;
+    }
+  };
 
   useEffect(() => {
+    clearCloseTimer();
+    pinnedByClickRef.current = false;
     setMobileMenuOpen(false);
     setShopDropdownOpen(false);
     setSearchOpen(false);
@@ -80,6 +91,8 @@ export default function HeaderNav() {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        clearCloseTimer();
+        pinnedByClickRef.current = false;
         setSearchOpen(false);
         setMobileMenuOpen(false);
         setShopDropdownOpen(false);
@@ -87,18 +100,23 @@ export default function HeaderNav() {
     };
     const handleClickOutside = (e: MouseEvent) => {
       if (shopDropdownRef.current && !shopDropdownRef.current.contains(e.target as Node)) {
+        clearCloseTimer();
+        pinnedByClickRef.current = false;
         setShopDropdownOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     document.addEventListener('mousedown', handleClickOutside);
     return () => {
+      clearCloseTimer();
       window.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, []);
 
   const handleCategoryNavigate = (categoryId: string) => {
+    clearCloseTimer();
+    pinnedByClickRef.current = false;
     setSelectedCategory(categoryId);
     setShopDropdownOpen(false);
     setMobileMenuOpen(false);
@@ -158,20 +176,28 @@ export default function HeaderNav() {
   const contactPath = localePath('/contact');
 
   const navCategoryTree = React.useMemo(() => {
+    const isHiddenInSg = (name: string) =>
+      isSingapore && /white\s*label|private\s*label/i.test(name);
+
     if (Array.isArray(categories) && categories.length > 0) {
-      const mains = categories.filter((c) => !c.parentId);
+      const mains = categories.filter((c) => !c.parentId && !isHiddenInSg(c.name));
       if (mains.length > 0) {
         return mains.map((main) => ({
           id: main.name,
           label: main.name,
           subs: categories
-            .filter((sub) => sub.parentId && String(sub.parentId) === String(main._id))
+            .filter(
+              (sub) =>
+                sub.parentId &&
+                String(sub.parentId) === String(main._id) &&
+                !isHiddenInSg(sub.name)
+            )
             .map((sub) => ({ id: sub.name, label: sub.name })),
         }));
       }
     }
     return STORE_CATEGORIES.map((c) => ({ id: c.id, label: c.label, subs: [] as Array<{ id: string; label: string }> }));
-  }, [categories]);
+  }, [categories, isSingapore]);
 
   return (
     <>
@@ -216,10 +242,19 @@ export default function HeaderNav() {
               ref={shopDropdownRef}
               className="relative"
               onMouseEnter={() => {
-                hoverOpenedAtRef.current = Date.now();
+                clearCloseTimer();
+                if (!shopDropdownOpen) {
+                  hoverOpenedAtRef.current = Date.now();
+                }
                 setShopDropdownOpen(true);
               }}
-              onMouseLeave={() => setShopDropdownOpen(false)}
+              onMouseLeave={() => {
+                if (pinnedByClickRef.current) return;
+                clearCloseTimer();
+                closeDropdownTimeoutRef.current = setTimeout(() => {
+                  setShopDropdownOpen(false);
+                }, 160);
+              }}
             >
               <div
                 className={`flex items-center rounded-lg transition-colors ${
@@ -241,10 +276,16 @@ export default function HeaderNav() {
                 <button
                   type="button"
                   onClick={() => {
-                    if (shopDropdownOpen && Date.now() - hoverOpenedAtRef.current < 400) {
+                    clearCloseTimer();
+                    if (shopDropdownOpen && !pinnedByClickRef.current && Date.now() - hoverOpenedAtRef.current < 400) {
+                      pinnedByClickRef.current = true;
                       return;
                     }
-                    setShopDropdownOpen((prev) => !prev);
+                    setShopDropdownOpen((prev) => {
+                      const next = !prev;
+                      pinnedByClickRef.current = next;
+                      return next;
+                    });
                   }}
                   className="pr-2 pl-0.5 py-1.5 rounded-r-lg text-[#6B756B] hover:text-[#173F2B] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#173F2B]"
                   aria-expanded={shopDropdownOpen}
@@ -260,49 +301,51 @@ export default function HeaderNav() {
               </div>
 
               {shopDropdownOpen && (
-                <div
-                  role="menu"
-                  className="absolute top-full left-0 mt-1.5 w-[320px] max-h-[75vh] overflow-y-auto bg-white rounded-2xl shadow-xl border border-[#E4E7E1] p-2.5 z-50"
-                >
-                  <div className="space-y-1">
-                    {navCategoryTree.map((cat) => (
-                      <div key={cat.id} className="space-y-0.5">
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => handleCategoryNavigate(cat.id)}
-                          className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#F7F4EB] text-xs font-semibold text-[#202820] hover:text-[#173F2B] flex items-center justify-between transition-colors"
-                        >
-                          <span>{cat.label}</span>
-                          <ArrowRight className="w-3.5 h-3.5 text-[#A97843]" />
-                        </button>
-                        {cat.subs.length > 0 && (
-                          <div className="pl-4 pr-2 pb-1 space-y-0.5">
-                            {cat.subs.map((sub) => (
-                              <button
-                                key={sub.id}
-                                type="button"
-                                role="menuitem"
-                                onClick={() => handleCategoryNavigate(sub.id)}
-                                className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[#F7F4EB] text-[11px] font-medium text-[#6B756B] hover:text-[#173F2B] transition-colors flex items-center justify-between"
-                              >
-                                <span>{sub.label}</span>
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                  <div className="mt-2 pt-2 border-t border-[#E4E7E1]">
-                    <button
-                      type="button"
-                      onClick={() => handleCategoryNavigate('All')}
-                      className="w-full px-3 py-2 rounded-xl bg-[#E8EFE6] hover:bg-[#173F2B] text-[#173F2B] hover:text-white text-xs font-semibold flex items-center justify-between transition-colors"
-                    >
-                      <span>View All Products</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
+                <div className="absolute top-full left-0 pt-2 w-[320px] z-50">
+                  <div
+                    role="menu"
+                    className="w-full max-h-[75vh] overflow-y-auto bg-white rounded-2xl shadow-xl border border-[#E4E7E1] p-2.5"
+                  >
+                    <div className="space-y-1">
+                      {navCategoryTree.map((cat) => (
+                        <div key={cat.id} className="space-y-0.5">
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => handleCategoryNavigate(cat.id)}
+                            className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#F7F4EB] text-xs font-semibold text-[#202820] hover:text-[#173F2B] flex items-center justify-between transition-colors"
+                          >
+                            <span>{cat.label}</span>
+                            <ArrowRight className="w-3.5 h-3.5 text-[#A97843]" />
+                          </button>
+                          {cat.subs.length > 0 && (
+                            <div className="pl-4 pr-2 pb-1 space-y-0.5">
+                              {cat.subs.map((sub) => (
+                                <button
+                                  key={sub.id}
+                                  type="button"
+                                  role="menuitem"
+                                  onClick={() => handleCategoryNavigate(sub.id)}
+                                  className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[#F7F4EB] text-[11px] font-medium text-[#6B756B] hover:text-[#173F2B] transition-colors flex items-center justify-between"
+                                >
+                                  <span>{sub.label}</span>
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-2 pt-2 border-t border-[#E4E7E1]">
+                      <button
+                        type="button"
+                        onClick={() => handleCategoryNavigate('All')}
+                        className="w-full px-3 py-2 rounded-xl bg-[#E8EFE6] hover:bg-[#173F2B] text-[#173F2B] hover:text-white text-xs font-semibold flex items-center justify-between transition-colors"
+                      >
+                        <span>View All Products</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}
