@@ -180,11 +180,17 @@ export async function RegionalProductPage({
       },
       {
         '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Home', item: homeUrl },
-          { '@type': 'ListItem', position: 2, name: 'Shop', item: shopUrl },
-          { '@type': 'ListItem', position: 3, name: displayName, item: canonicalUrl },
-        ],
+        itemListElement:
+          region === 'SG'
+            ? [
+                { '@type': 'ListItem', position: 1, name: 'Shop', item: shopUrl },
+                { '@type': 'ListItem', position: 2, name: displayName, item: canonicalUrl },
+              ]
+            : [
+                { '@type': 'ListItem', position: 1, name: 'Home', item: homeUrl },
+                { '@type': 'ListItem', position: 2, name: 'Shop', item: shopUrl },
+                { '@type': 'ListItem', position: 3, name: displayName, item: canonicalUrl },
+              ],
       },
     ],
   };

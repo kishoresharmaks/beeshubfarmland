@@ -70,33 +70,33 @@ export default function PrivateLabelPage() {
             {
               '@type': 'Offer',
               itemOffered: {
-                '@type': 'Product',
-                name: 'Square Honey Series Glass Jars',
-                description: 'Heavy-flint square glass jars available in 50ml, 100ml, 250ml, 500ml, and 1kg.',
+                '@type': 'Service',
+                name: 'Square Honey Series Glass Jars Bottling',
+                description: 'Custom private label bottling in heavy-flint square glass jars (50ml, 100ml, 250ml, 500ml, 1kg).',
               },
             },
             {
               '@type': 'Offer',
               itemOffered: {
-                '@type': 'Product',
-                name: 'Hexa Jar Series Glass Jars',
-                description: 'Faceted hexagonal glass jars available in 45ml, 100ml, 200ml, 250ml, 400ml, and 750ml.',
+                '@type': 'Service',
+                name: 'Hexa Jar Series Glass Jars Bottling',
+                description: 'Custom private label bottling in faceted hexagonal glass jars (45ml, 100ml, 200ml, 250ml, 400ml, 750ml).',
               },
             },
             {
               '@type': 'Offer',
               itemOffered: {
-                '@type': 'Product',
-                name: 'AGW Octa Jar Series Glass Jars',
-                description: 'Architectural tapered octagonal luxury jars in 100ml, 250ml, and 500ml.',
+                '@type': 'Service',
+                name: 'AGW Octa Jar Series Glass Jars Bottling',
+                description: 'Custom private label bottling in architectural tapered octagonal luxury jars (100ml, 250ml, 500ml).',
               },
             },
             {
               '@type': 'Offer',
               itemOffered: {
-                '@type': 'Product',
-                name: 'AGW ITC Jar Series Glass Jars',
-                description: 'Heavy-base square export luxury jars in 45ml, 100ml, 200ml, 250ml, 400ml, and 750ml.',
+                '@type': 'Service',
+                name: 'AGW ITC Jar Series Glass Jars Bottling',
+                description: 'Custom private label bottling in heavy-base square export luxury jars (45ml, 100ml, 200ml, 250ml, 400ml, 750ml).',
               },
             },
           ],

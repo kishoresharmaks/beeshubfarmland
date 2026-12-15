@@ -45,67 +45,74 @@ export const metadata: Metadata = {
 };
 
 export default function GiftPage() {
+  const hamperCatalog = [
+    {
+      id: 'royal-wellness-chest',
+      name: 'The Royal Farmstead Wellness Chest',
+      description:
+        'Handcrafted solid pine-wood heirloom gift chest featuring pure wild forest honey (500g), cold-pressed virgin coconut oil (250ml), dehydrated Nendran banana powder (150g), jumbo Fox Nut Makhana, and botanical herbal soap.',
+      lowPrice: '850',
+      highPrice: '1150',
+    },
+    {
+      id: 'auspicious-heritage-box',
+      name: 'The Auspicious Heritage Pooja Box',
+      description:
+        'Gold-foiled rigid luxury gift box featuring raw forest honey, cold-pressed wood sesame oil, sweet potato powder, and botanical herbal soap for traditional ceremonies and housewarmings.',
+      lowPrice: '620',
+      highPrice: '820',
+    },
+    {
+      id: 'executive-wellness-trunk',
+      name: 'The Executive Superfood & Energy Trunk',
+      description:
+        'Eco-friendly woven jute and cork trunk curated with pure forest honey, roasted dates coffee powder, moringa leaf capsules, and jumbo Fox Nut Makhana for corporate galas.',
+      lowPrice: '550',
+      highPrice: '780',
+    },
+    {
+      id: 'golden-harvest-nectar-box',
+      name: 'The Golden Harvest Fruit & Nectar Box',
+      description:
+        'Minimalist twin sliding drawer box pairing pure raw forest honey with dehydrated Red Banana and Nendran Banana powders for high-volume banquet favors.',
+      lowPrice: '350',
+      highPrice: '480',
+    },
+  ];
+
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
       {
-        '@type': 'Product',
-        '@id': 'https://beeshubfarmland.com/gift#product',
-        name: 'The Royal Farmstead Wellness Chest',
-        description:
-          'Handcrafted solid pine-wood heirloom gift chest featuring pure wild forest honey (500g), cold-pressed virgin coconut oil (250ml), dehydrated Nendran banana powder (150g), jumbo Fox Nut Makhana, and botanical herbal soap.',
-        image: 'https://beeshubfarmland.com/images/hampers/luxury-wellness-chest.webp',
-        brand: {
-          '@type': 'Brand',
-          name: 'BeesHub Farmland',
-        },
-        offers: {
-          '@type': 'AggregateOffer',
-          priceCurrency: 'INR',
-          lowPrice: '850',
-          highPrice: '1150',
-          priceValidUntil: '2027-12-31',
-          availability: 'https://schema.org/InStock',
-        },
-      },
-      {
-        '@type': 'OfferCatalog',
+        '@type': 'ItemList',
         '@id': 'https://beeshubfarmland.com/gift#catalog',
         name: 'Event & Wedding Return Gift Hampers',
-        itemListElement: [
-          {
-            '@type': 'Offer',
-            itemOffered: {
-              '@type': 'Product',
-              name: 'The Royal Farmstead Wellness Chest',
-              description: 'Luxury wedding return gift in solid pine-wood chest with laser-engraved lid.',
+        itemListElement: hamperCatalog.map((hamper, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          item: {
+            '@type': 'Product',
+            '@id': `https://beeshubfarmland.com/gift#${hamper.id}`,
+            name: hamper.name,
+            description: hamper.description,
+            image: 'https://beeshubfarmland.com/images/hampers/luxury-wellness-chest.webp',
+            url: 'https://beeshubfarmland.com/gift',
+            brand: {
+              '@type': 'Brand',
+              name: 'BeesHub Farmland',
+            },
+            offers: {
+              '@type': 'AggregateOffer',
+              priceCurrency: 'INR',
+              lowPrice: hamper.lowPrice,
+              highPrice: hamper.highPrice,
+              offerCount: 1,
+              priceValidUntil: '2027-12-31',
+              availability: 'https://schema.org/InStock',
+              url: 'https://beeshubfarmland.com/gift',
             },
           },
-          {
-            '@type': 'Offer',
-            itemOffered: {
-              '@type': 'Product',
-              name: 'The Auspicious Heritage Pooja Box',
-              description: 'Traditional ceremonies & housewarmings favor in gold-embossed rigid gift box.',
-            },
-          },
-          {
-            '@type': 'Offer',
-            itemOffered: {
-              '@type': 'Product',
-              name: 'The Executive Superfood & Energy Trunk',
-              description: 'Corporate conferences & galas gift in eco-friendly woven jute and cork trunk.',
-            },
-          },
-          {
-            '@type': 'Offer',
-            itemOffered: {
-              '@type': 'Product',
-              name: 'The Golden Harvest Fruit & Nectar Box',
-              description: 'High-volume banquet favor in minimalist twin sliding drawer box.',
-            },
-          },
-        ],
+        })),
       },
       {
         '@type': 'FAQPage',
