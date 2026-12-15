@@ -49,22 +49,32 @@ export async function POST(request: Request) {
 
     const ADMIN_USER = process.env.ADMIN_USERNAME || 'ntvigneswaran@gmail.com';
     const ADMIN_PASS = process.env.ADMIN_PASSWORD || '957878443V@';
+    const SG_ADMIN_USER = process.env.SG_ADMIN_USERNAME?.trim() || '';
+    const SG_ADMIN_PASS = process.env.SG_ADMIN_PASSWORD || '';
 
-    // Verify credentials
-    const isUsernameMatch = username.trim().toLowerCase() === ADMIN_USER.trim().toLowerCase();
-    const isPasswordMatch = password === ADMIN_PASS;
+    const normalizedInputUser = username.trim().toLowerCase();
+    const isOwnerMatch =
+      normalizedInputUser === ADMIN_USER.trim().toLowerCase() &&
+      password === ADMIN_PASS;
+    const isSgManagerMatch =
+      Boolean(SG_ADMIN_USER && SG_ADMIN_PASS) &&
+      normalizedInputUser === SG_ADMIN_USER.toLowerCase() &&
+      password === SG_ADMIN_PASS;
 
-    if (isUsernameMatch && isPasswordMatch) {
+    if (isOwnerMatch || isSgManagerMatch) {
       // Clear rate limiting counter upon valid authentication
       recordSuccessfulAttempt(rateLimitKey);
 
-      const sessionToken = createAdminSessionToken(ADMIN_USER);
+      const scope = isOwnerMatch ? 'ALL' : 'SG';
+      const signedUsername = isOwnerMatch ? ADMIN_USER : SG_ADMIN_USER;
+      const sessionToken = createAdminSessionToken(signedUsername, scope);
 
       const response = NextResponse.json(
         {
           success: true,
           message: 'Authentication successful',
           token: sessionToken,
+          scope,
         },
         { status: 200 }
       );

@@ -4,20 +4,31 @@ import Settings from '@/models/Settings';
 import { isAuthenticatedAdmin, unauthenticatedResponse } from '@/lib/authCheck';
 import { processAndSaveImage } from '@/lib/imageStorage';
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     await connectToDatabase();
-    let settings = await Settings.findOne({ key: 'global' }).lean();
+    const { searchParams } = new URL(request.url);
+    const region = searchParams.get('region')?.toUpperCase() === 'SG' ? 'SG' : 'IN';
+    const settingsKey = region === 'SG' ? 'sg' : 'global';
+
+    let settings = await Settings.findOne({ key: settingsKey }).lean();
+    if (!settings && region === 'SG') {
+      const globalSettings = await Settings.findOne({ key: 'global' }).lean();
+      if (globalSettings) {
+        const { _id, __v, key, ...rest } = globalSettings as any;
+        settings = { ...rest, key: 'sg', enableWholesale: false };
+      }
+    }
     if (!settings) {
       const created = await Settings.create({
-        key: 'global',
+        key: settingsKey,
         activeTheme: 'v2',
         enableOnlinePayment: true,
         enableUPI: true,
         enableCOD: true,
         fssaiNumber: '22424000000000',
         gstin: '33AAAAA0000A1Z5',
-        enableWholesale: true,
+        enableWholesale: region !== 'SG',
       });
       settings = created.toObject();
     } else {
@@ -88,7 +99,11 @@ export async function POST(request: Request) {
       return unauthenticatedResponse();
     }
     await connectToDatabase();
+    const { searchParams } = new URL(request.url);
+    const queryRegion = searchParams.get('region')?.toUpperCase();
     const body = await request.json();
+    const region = (queryRegion || String(body?.region || '')).toUpperCase() === 'SG' ? 'SG' : 'IN';
+    const settingsKey = region === 'SG' ? 'sg' : 'global';
     const { activeTheme, enableOnlinePayment, enableUPI, enableCOD, fssaiNumber, gstin, enableWholesale, spotlight, spotlights } = body;
 
     const updateFields: any = {};
@@ -117,7 +132,7 @@ export async function POST(request: Request) {
     }
 
     const settings = await Settings.findOneAndUpdate(
-      { key: 'global' },
+      { key: settingsKey },
       { $set: updateFields },
       { new: true, upsert: true }
     );

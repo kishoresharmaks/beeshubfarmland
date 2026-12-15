@@ -119,3 +119,63 @@ export function getRegionContact(region: StoreRegion) {
     email: inEmail,
   };
 }
+
+/**
+ * Parses an optional positive price field (e.g., manual SGD override).
+ * Returns undefined for empty, zero, or non-numeric inputs so overrides can be cleared.
+ */
+export function parseOptionalPositivePrice(value: unknown): number | undefined {
+  if (value === null || value === undefined || value === '') return undefined;
+  const num = Number(value);
+  if (!Number.isFinite(num) || num <= 0) return undefined;
+  return Math.round(num * 100) / 100;
+}
+
+/**
+ * Sanitizes product variant payloads consistently across create and update endpoints,
+ * preserving optional manual SGD MRP/price fields when present.
+ */
+export function normalizeProductVariants(variants: unknown): Array<Record<string, any>> {
+  if (!Array.isArray(variants)) return [];
+  return variants
+    .filter((v: any) => v && String(v.name || '').trim())
+    .map((v: any) => {
+      const mrp = Number(v.mrp);
+      const price = Number(v.price);
+      const quantity = v.quantity !== undefined && v.quantity !== '' ? Number(v.quantity) : 10;
+      const mrpSgd = parseOptionalPositivePrice(v.mrpSgd);
+      const priceSgd = parseOptionalPositivePrice(v.priceSgd);
+
+      const entry: Record<string, any> = {
+        name: String(v.name).trim(),
+        mrp: Number.isFinite(mrp) && mrp >= 0 ? mrp : 0,
+        price: Number.isFinite(price) && price >= 0 ? price : 0,
+        quantity: Number.isFinite(quantity) && quantity >= 0 ? quantity : 10,
+        discount:
+          Number.isFinite(mrp) && Number.isFinite(price) && mrp > price && price > 0
+            ? Math.round(((mrp - price) / mrp) * 100)
+            : 0,
+      };
+      if (v._id) entry._id = v._id;
+      if (mrpSgd !== undefined) entry.mrpSgd = mrpSgd;
+      if (priceSgd !== undefined) entry.priceSgd = priceSgd;
+      return entry;
+    });
+}
+
+/**
+ * Identifies B2B / White-Label catalog items that are excluded from Singapore B2C views.
+ */
+export function isB2BOnlyCatalogItem(item: {
+  name?: string;
+  category?: string;
+  subcategory?: string;
+}): boolean {
+  const combined = `${item.name || ''} ${item.category || ''} ${item.subcategory || ''}`.toLowerCase();
+  return (
+    combined.includes('white label') ||
+    combined.includes('private label') ||
+    combined.includes('oem') ||
+    combined.includes('contract manufacturing')
+  );
+}

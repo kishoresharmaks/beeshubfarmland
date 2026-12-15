@@ -9,21 +9,23 @@ const SESSION_SECRET =
 /**
  * Universal Web Crypto token verification for Edge & Node middleware runtimes.
  */
-async function isValidAdminSession(token: string | undefined): Promise<boolean> {
-  if (!token) return false;
+async function getAdminSession(
+  token: string | undefined
+): Promise<{ valid: boolean; scope: 'ALL' | 'SG' }> {
+  if (!token) return { valid: false, scope: 'ALL' };
 
   try {
     const parts = token.split('.');
-    if (parts.length !== 2) return false;
+    if (parts.length !== 2) return { valid: false, scope: 'ALL' };
 
     const [encodedPayload, providedHmac] = parts;
     const binaryStr = atob(encodedPayload.replace(/-/g, '+').replace(/_/g, '/'));
-    const [, tsString] = binaryStr.split(':');
+    const [, tsString, rawScope] = binaryStr.split(':');
     const createdAt = parseInt(tsString, 10);
     const maxAgeMs = 7 * 24 * 60 * 60 * 1000;
 
     if (isNaN(createdAt) || Date.now() - createdAt > maxAgeMs) {
-      return false;
+      return { valid: false, scope: 'ALL' };
     }
 
     const enc = new TextEncoder();
@@ -40,9 +42,16 @@ async function isValidAdminSession(token: string | undefined): Promise<boolean> 
       .map((b) => b.toString(16).padStart(2, '0'))
       .join('');
 
-    return providedHmac === expectedHmac;
+    if (providedHmac !== expectedHmac) {
+      return { valid: false, scope: 'ALL' };
+    }
+
+    return {
+      valid: true,
+      scope: rawScope === 'SG' ? 'SG' : 'ALL',
+    };
   } catch {
-    return false;
+    return { valid: false, scope: 'ALL' };
   }
 }
 
@@ -77,15 +86,24 @@ function buildCspHeader(): string {
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Protect all /admin routes except /admin/login
-  if (pathname.startsWith('/admin') && !pathname.startsWith('/admin/login')) {
-    const adminToken = request.cookies.get('admin_token')?.value;
+  const isInAdminRoute = pathname.startsWith('/admin');
+  const isSgAdminRoute = pathname.startsWith('/sg/admin');
+  const isLoginRoute = pathname.startsWith('/admin/login') || pathname.startsWith('/sg/admin/login');
 
-    const isAuthed = await isValidAdminSession(adminToken);
-    if (!isAuthed) {
-      const loginUrl = new URL('/admin/login', request.url);
+  // Protect all /admin and /sg/admin routes except their login pages
+  if ((isInAdminRoute || isSgAdminRoute) && !isLoginRoute) {
+    const adminToken = request.cookies.get('admin_token')?.value;
+    const session = await getAdminSession(adminToken);
+
+    if (!session.valid) {
+      const loginPath = isSgAdminRoute ? '/sg/admin/login' : '/admin/login';
+      const loginUrl = new URL(loginPath, request.url);
       loginUrl.searchParams.set('from', pathname);
       return NextResponse.redirect(loginUrl);
+    }
+
+    if (session.scope === 'SG' && isInAdminRoute) {
+      return NextResponse.redirect(new URL('/sg/admin/dashboard', request.url));
     }
   }
 

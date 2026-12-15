@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 };
 
 export default async function SingaporeShopPage() {
-  const initialData = await getServerStoreData();
+  const initialData = await getServerStoreData('SG');
 
   const breadcrumbJsonLd = {
     '@context': 'https://schema.org',

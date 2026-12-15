@@ -115,7 +115,7 @@ export async function RegionalProductPage({
     permanentRedirect(buildRegionPath(`/product/${slug}`, region));
   }
 
-  const initialData = await getServerStoreData();
+  const initialData = await getServerStoreData(region);
   const displayName = formatProductDisplayName(product.name);
   const canonicalUrl = `${SITE_BASE_URL}${buildRegionPath(`/product/${slug}`, region)}`;
   const productImageUrl =

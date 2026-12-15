@@ -39,7 +39,10 @@ export async function POST(request: NextRequest) {
     }
 
     // 1. Check Store Settings: verify online payments are enabled
-    const settings = await Settings.findOne({ key: 'global' }).lean();
+    const settingsKey = region === 'SG' ? 'sg' : 'global';
+    const settings =
+      (await Settings.findOne({ key: settingsKey }).lean()) ||
+      (region === 'SG' ? await Settings.findOne({ key: 'global' }).lean() : null);
     const isOnlinePaymentEnabled =
       settings?.enableOnlinePayment ?? settings?.enableUPI ?? true;
 
@@ -110,7 +113,9 @@ export async function POST(request: NextRequest) {
         availableStock = Number(matchingVariant.quantity) || 0;
       }
 
-      if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
+      const effectiveCheckPrice =
+        region === 'SG' ? convertInrToSgd(unitPrice, explicitSgdPrice) : unitPrice;
+      if (!Number.isFinite(effectiveCheckPrice) || effectiveCheckPrice <= 0) {
         return NextResponse.json(
           {
             success: false,

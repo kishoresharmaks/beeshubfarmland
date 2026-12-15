@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 };
 
 export default async function SingaporeContactPage() {
-  const initialData = await getServerStoreData();
+  const initialData = await getServerStoreData('SG');
   const contact = getRegionContact('SG');
 
   const breadcrumbJsonLd = {

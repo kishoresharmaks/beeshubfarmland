@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 };
 
 export default async function SingaporeAboutPage() {
-  const initialData = await getServerStoreData();
+  const initialData = await getServerStoreData('SG');
   const company = getCompanyConfig();
 
   const breadcrumbJsonLd = {

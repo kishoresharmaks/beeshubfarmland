@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 };
 
 export default async function SingaporeHomePage() {
-  const initialData = await getServerStoreData();
+  const initialData = await getServerStoreData('SG');
 
   const faqJsonLd = {
     '@context': 'https://schema.org',

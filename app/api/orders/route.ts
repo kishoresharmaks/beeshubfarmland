@@ -4,16 +4,27 @@ import Order from '@/models/Order';
 import Product from '@/models/Product';
 import { fulfillOrderAtomically } from '@/lib/inventory';
 import { captureServerEvent, captureServerException } from '@/lib/posthog-server';
-import { isAuthenticatedAdmin, unauthenticatedResponse } from '@/lib/authCheck';
+import { isAuthenticatedAdmin, getAdminAuthContext, unauthenticatedResponse } from '@/lib/authCheck';
 import { convertInrToSgd, StoreRegion } from '@/lib/regionConfig';
 
 export async function GET(request: Request) {
   try {
-    if (!isAuthenticatedAdmin(request)) {
+    const auth = getAdminAuthContext(request);
+    if (!auth.authenticated) {
       return unauthenticatedResponse();
     }
     await connectToDatabase();
-    const orders = await Order.find({}).sort({ createdAt: -1 });
+    const { searchParams } = new URL(request.url);
+    const requestedRegion = searchParams.get('region')?.toUpperCase();
+
+    let filter: Record<string, any> = {};
+    if (auth.scope === 'SG' || requestedRegion === 'SG') {
+      filter = { region: 'SG' };
+    } else if (requestedRegion === 'IN') {
+      filter = { $or: [{ region: 'IN' }, { region: { $exists: false } }, { region: null }] };
+    }
+
+    const orders = await Order.find(filter).sort({ createdAt: -1 });
     return NextResponse.json({ success: true, count: orders.length, data: orders });
   } catch (error: any) {
     return NextResponse.json(
@@ -89,7 +100,9 @@ export async function POST(request: Request) {
         }
       }
 
-      if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
+      const effectiveCheckPrice =
+        region === 'SG' ? convertInrToSgd(unitPrice, explicitSgdPrice) : unitPrice;
+      if (!Number.isFinite(effectiveCheckPrice) || effectiveCheckPrice <= 0) {
         return NextResponse.json(
           {
             success: false,

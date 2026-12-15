@@ -73,21 +73,24 @@ export async function sanitizeProductRecord(p: any) {
   };
 }
 
-export async function getServerStoreData() {
+export async function getServerStoreData(region: 'IN' | 'SG' = 'IN') {
   try {
     await connectToDatabase();
+    const settingsKey = region === 'SG' ? 'sg' : 'global';
 
-    const [rawProducts, rawCategories, rawBanners, rawSettings, rawBlogs] = await Promise.all([
+    const [rawProducts, rawCategories, rawBanners, regionalSettings, fallbackSettings, rawBlogs] = await Promise.all([
       Product.find({}).sort({ createdAt: -1 }).allowDiskUse(true).lean(),
       Category.find({}).sort({ name: 1 }).lean(),
       Banner.find({}).sort({ createdAt: -1 }).lean(),
-      Settings.findOne({ key: 'global' }).lean(),
+      Settings.findOne({ key: settingsKey }).lean(),
+      region === 'SG' ? Settings.findOne({ key: 'global' }).lean() : Promise.resolve(null),
       BlogPost.find({ isPublished: true })
         .sort({ publishedAt: -1, createdAt: -1 })
         .limit(3)
         .select('title slug excerpt coverImage category author readTime publishedAt')
         .lean(),
     ]);
+    const rawSettings = regionalSettings || fallbackSettings;
 
     const products = await Promise.all(rawProducts.map(sanitizeProductRecord));
 

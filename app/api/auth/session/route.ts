@@ -1,10 +1,14 @@
 import { NextResponse } from 'next/server';
-import { isAuthenticatedAdmin } from '@/lib/authCheck';
+import { getAdminAuthContext } from '@/lib/authCheck';
 
 export async function GET(request: Request) {
   try {
-    if (isAuthenticatedAdmin(request)) {
-      return NextResponse.json({ authenticated: true });
+    const auth = getAdminAuthContext(request);
+    if (auth.authenticated) {
+      return NextResponse.json({
+        authenticated: true,
+        scope: auth.scope,
+      });
     }
 
     return NextResponse.json({ authenticated: false }, { status: 401 });

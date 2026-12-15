@@ -3,6 +3,7 @@ import connectToDatabase from '@/lib/db';
 import Product from '@/models/Product';
 import { isAuthenticatedAdmin, unauthenticatedResponse } from '@/lib/authCheck';
 import { processAndSaveImage } from '@/lib/imageStorage';
+import { normalizeProductVariants, parseOptionalPositivePrice } from '@/lib/regionConfig';
 
 export async function GET(
   request: Request,
@@ -75,10 +76,36 @@ export async function PUT(
     const { id } = params;
     const body = await request.json();
 
+    const unsetFields: Record<string, 1> = {};
+
     if (body.mrp !== undefined || body.price !== undefined) {
       const m = Number(body.mrp ?? 0);
       const p = Number(body.price ?? 0);
       body.discount = m > 0 && p > 0 && m > p ? Math.round(((m - p) / m) * 100) : 0;
+    }
+
+    if ('mrpSgd' in body) {
+      const parsedMrpSgd = parseOptionalPositivePrice(body.mrpSgd);
+      if (parsedMrpSgd !== undefined) {
+        body.mrpSgd = parsedMrpSgd;
+      } else {
+        delete body.mrpSgd;
+        unsetFields.mrpSgd = 1;
+      }
+    }
+
+    if ('priceSgd' in body) {
+      const parsedPriceSgd = parseOptionalPositivePrice(body.priceSgd);
+      if (parsedPriceSgd !== undefined) {
+        body.priceSgd = parsedPriceSgd;
+      } else {
+        delete body.priceSgd;
+        unsetFields.priceSgd = 1;
+      }
+    }
+
+    if (Array.isArray(body.variants)) {
+      body.variants = normalizeProductVariants(body.variants);
     }
 
     // F-06: Optimize image payloads if base64 provided
@@ -125,7 +152,12 @@ export async function PUT(
         : [];
     }
 
-    const updatedProduct = await Product.findByIdAndUpdate(id, body, {
+    const updateQuery: Record<string, any> = { $set: body };
+    if (Object.keys(unsetFields).length > 0) {
+      updateQuery.$unset = unsetFields;
+    }
+
+    const updatedProduct = await Product.findByIdAndUpdate(id, updateQuery, {
       new: true,
       runValidators: true,
     });

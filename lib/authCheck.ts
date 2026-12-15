@@ -2,31 +2,44 @@ import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import crypto from 'crypto';
 
+export type AdminScope = 'ALL' | 'SG';
+
 const SESSION_SECRET =
   process.env.ADMIN_SESSION_SECRET ||
   process.env.JWT_SECRET ||
   'beeshub_farmland_admin_secure_key_2026_@auth';
 
+export interface AdminSessionPayload {
+  username: string;
+  createdAt: number;
+  scope: AdminScope;
+}
+
 /**
  * Creates a cryptographically signed session token for authenticated administrators.
  */
-export function createAdminSessionToken(username = 'admin'): string {
+export function createAdminSessionToken(
+  username = 'admin',
+  scope: AdminScope = 'ALL'
+): string {
   const timestamp = Date.now();
-  const payload = `${username}:${timestamp}`;
+  const payload = `${username}:${timestamp}:${scope}`;
   const hmac = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('hex');
   const encodedPayload = Buffer.from(payload).toString('base64url');
   return `${encodedPayload}.${hmac}`;
 }
 
 /**
- * Verifies if a token is a valid signed administrator session token or legacy key.
+ * Verifies a signed administrator session token and returns its decoded payload, or null.
  */
-export function verifyAdminSessionToken(token: string | undefined | null): boolean {
-  if (!token || typeof token !== 'string') return false;
+export function getAdminSessionPayload(
+  token: string | undefined | null
+): AdminSessionPayload | null {
+  if (!token || typeof token !== 'string') return null;
 
   try {
     const parts = token.split('.');
-    if (parts.length !== 2) return false;
+    if (parts.length !== 2) return null;
 
     const [encodedPayload, providedHmac] = parts;
     const payload = Buffer.from(encodedPayload, 'base64url').toString('utf8');
@@ -37,32 +50,36 @@ export function verifyAdminSessionToken(token: string | undefined | null): boole
     const expectedBuffer = Buffer.from(expectedHmac, 'hex');
 
     if (providedBuffer.length !== expectedBuffer.length) {
-      return false;
+      return null;
     }
 
     if (!crypto.timingSafeEqual(providedBuffer, expectedBuffer)) {
-      return false;
+      return null;
     }
 
-    const [, tsString] = payload.split(':');
+    const [username, tsString, rawScope] = payload.split(':');
     const createdAt = parseInt(tsString, 10);
     const maxAgeMs = 7 * 24 * 60 * 60 * 1000; // 7 days token expiration
 
     if (isNaN(createdAt) || Date.now() - createdAt > maxAgeMs) {
-      return false;
+      return null;
     }
 
-    return true;
+    const scope: AdminScope = rawScope === 'SG' ? 'SG' : 'ALL';
+    return { username: username || 'admin', createdAt, scope };
   } catch {
-    return false;
+    return null;
   }
 }
 
 /**
- * Validates if the incoming request belongs to an authenticated administrator.
- * Accepts NextRequest, standard Request, or checks cookie store via next/headers.
+ * Verifies if a token is a valid signed administrator session token.
  */
-export function isAuthenticatedAdmin(req?: NextRequest | Request): boolean {
+export function verifyAdminSessionToken(token: string | undefined | null): boolean {
+  return Boolean(getAdminSessionPayload(token));
+}
+
+function extractAdminToken(req?: NextRequest | Request): string | undefined {
   let token: string | undefined;
 
   // 1. Check cookies via Next.js next/headers (works across all App Router route handlers)
@@ -96,7 +113,34 @@ export function isAuthenticatedAdmin(req?: NextRequest | Request): boolean {
     }
   }
 
-  return verifyAdminSessionToken(token);
+  return token;
+}
+
+/**
+ * Returns full auth verification context including regional scope (`ALL` vs `SG`).
+ */
+export function getAdminAuthContext(req?: NextRequest | Request): {
+  authenticated: boolean;
+  scope: AdminScope;
+  username?: string;
+} {
+  const payload = getAdminSessionPayload(extractAdminToken(req));
+  if (!payload) {
+    return { authenticated: false, scope: 'ALL' };
+  }
+  return {
+    authenticated: true,
+    scope: payload.scope,
+    username: payload.username,
+  };
+}
+
+/**
+ * Validates if the incoming request belongs to an authenticated administrator.
+ * Accepts NextRequest, standard Request, or checks cookie store via next/headers.
+ */
+export function isAuthenticatedAdmin(req?: NextRequest | Request): boolean {
+  return getAdminAuthContext(req).authenticated;
 }
 
 /**

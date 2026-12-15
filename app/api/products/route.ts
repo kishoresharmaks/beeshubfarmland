@@ -5,6 +5,7 @@ import { captureServerEvent, captureServerException } from '@/lib/posthog-server
 import { isAuthenticatedAdmin, unauthenticatedResponse } from '@/lib/authCheck';
 import { processAndSaveImage } from '@/lib/imageStorage';
 import { sanitizeProductRecord } from '@/lib/serverCatalog';
+import { normalizeProductVariants, parseOptionalPositivePrice } from '@/lib/regionConfig';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -80,7 +81,7 @@ export async function POST(request: Request) {
   try {
     await connectToDatabase();
 
-    const { name, description, image, homepageImage, mrp, price, quantity, gst, category, subcategory, brand, variants, showOnHomepage, homepageOrder, coaUrl, b2bChecklist, b2bSupplyIndicators } = body;
+    const { name, description, image, homepageImage, mrp, price, mrpSgd, priceSgd, quantity, gst, category, subcategory, brand, variants, showOnHomepage, homepageOrder, coaUrl, b2bChecklist, b2bSupplyIndicators } = body;
 
     // Validation
     if (!name || !description || !image || mrp === undefined || price === undefined || quantity === undefined || gst === undefined) {
@@ -92,18 +93,14 @@ export async function POST(request: Request) {
 
     const numMrp = Number(mrp);
     const numPrice = Number(price);
+    const parsedMrpSgd = parseOptionalPositivePrice(mrpSgd);
+    const parsedPriceSgd = parseOptionalPositivePrice(priceSgd);
     const numQuantity = Number(quantity);
     const numGst = Number(gst);
 
     const discount = numMrp > numPrice ? Math.round(((numMrp - numPrice) / numMrp) * 100) : 0;
 
-    const formattedVariants = Array.isArray(variants) ? variants.map((v: any) => ({
-      name: v.name,
-      mrp: Number(v.mrp),
-      price: Number(v.price),
-      quantity: Number(v.quantity !== undefined ? v.quantity : 10),
-      discount: Number(v.mrp) > Number(v.price) ? Math.round(((Number(v.mrp) - Number(v.price)) / Number(v.mrp)) * 100) : 0,
-    })) : [];
+    const formattedVariants = normalizeProductVariants(variants);
 
     const formattedChecklist = Array.isArray(b2bChecklist)
       ? b2bChecklist.map((item: any) => String(item).trim()).filter(Boolean)
@@ -133,6 +130,8 @@ export async function POST(request: Request) {
       homepageImage: savedHomepageImageUrl,
       mrp: numMrp,
       price: numPrice,
+      ...(parsedMrpSgd !== undefined ? { mrpSgd: parsedMrpSgd } : {}),
+      ...(parsedPriceSgd !== undefined ? { priceSgd: parsedPriceSgd } : {}),
       discount,
       quantity: numQuantity,
       gst: numGst,
