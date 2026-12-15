@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 import { formatDirectCurrency } from '@/lib/regionConfig';
+import { ensureRazorpaySdk } from '@/lib/loadRazorpay';
 
 /**
  * Modern 2-Step Checkout Modal
@@ -61,6 +62,7 @@ export default function CheckoutModal() {
     if (isCheckoutOpen) {
       document.body.style.overflow = 'hidden';
       window.addEventListener('keydown', handleKeyDown);
+      void ensureRazorpaySdk();
     }
     return () => {
       document.body.style.overflow = 'unset';

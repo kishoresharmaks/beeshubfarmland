@@ -610,9 +610,15 @@ export default function StoreThemeV1() {
         }
 
         if (typeof window === 'undefined' || !window.Razorpay) {
-          setFormError('Razorpay checkout SDK is still loading. Please try again in a few seconds.');
-          setSubmittingOrder(false);
-          return;
+          const { ensureRazorpaySdk } = await import('@/lib/loadRazorpay');
+          const loaded = await ensureRazorpaySdk();
+          if (!loaded || !window.Razorpay) {
+            setFormError(
+              'Unable to load the Razorpay checkout gateway. Please check your connection or disable script blockers and try again.'
+            );
+            setSubmittingOrder(false);
+            return;
+          }
         }
 
         const options = {

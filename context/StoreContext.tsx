@@ -12,6 +12,7 @@ import {
   convertInrToSgd,
   getRegionContact,
 } from '@/lib/regionConfig';
+import { ensureRazorpaySdk } from '@/lib/loadRazorpay';
 
 export interface ProductVariant {
   _id?: string;
@@ -675,6 +676,15 @@ export function StoreProvider({
 
       // Branch 1: Razorpay Online Payment
       if (checkoutForm.paymentMethod === 'RAZORPAY' || checkoutForm.paymentMethod === 'UPI') {
+        const sdkReady = await ensureRazorpaySdk();
+        if (!sdkReady || typeof window === 'undefined' || !(window as any).Razorpay) {
+          setFormError(
+            'Unable to load the Razorpay checkout gateway. Please check your connection or disable script blockers and try again.'
+          );
+          setSubmittingOrder(false);
+          return;
+        }
+
         const createRes = await fetch('/api/orders/razorpay/create', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -692,12 +702,6 @@ export function StoreProvider({
         const createData = await createRes.json();
         if (!createData.success) {
           setFormError(createData.message || 'Failed to initiate online payment.');
-          setSubmittingOrder(false);
-          return;
-        }
-
-        if (typeof window === 'undefined' || !(window as any).Razorpay) {
-          setFormError('Razorpay checkout SDK is still loading. Please try again in a few seconds.');
           setSubmittingOrder(false);
           return;
         }
