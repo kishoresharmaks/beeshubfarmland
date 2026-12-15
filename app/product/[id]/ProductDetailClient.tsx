@@ -71,10 +71,14 @@ export default function ProductDetailClient({
       <main className="flex-1 max-w-[1200px] w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-12">
         {/* Breadcrumb */}
         <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-[#64748B] flex-wrap">
-          <Link href={localePath('/')} className="hover:text-[#173F2B] transition-colors">
-            Home
-          </Link>
-          <ChevronRight className="w-3.5 h-3.5" />
+          {!isSingapore && (
+            <>
+              <Link href={localePath('/')} className="hover:text-[#173F2B] transition-colors">
+                Home
+              </Link>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </>
+          )}
           <Link href={localePath('/shop')} className="hover:text-[#173F2B] transition-colors">
             Shop
           </Link>

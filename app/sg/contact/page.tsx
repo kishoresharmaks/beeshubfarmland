@@ -18,7 +18,7 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'Contact & Singapore Customer Support',
   description:
-    'Contact Bees Hub Farmland Singapore support for retail orders, product purity COA requests, and custom gift hamper enquiries.',
+    'Contact Bees Hub Farmland Singapore support for retail orders, order tracking help, and product purity COA requests.',
   alternates: buildRegionAlternates('/contact', 'SG', true),
 };
 
@@ -30,7 +30,7 @@ export default async function SingaporeContactPage() {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_BASE_URL}/sg` },
+      { '@type': 'ListItem', position: 1, name: 'Shop', item: `${SITE_BASE_URL}/sg` },
       { '@type': 'ListItem', position: 2, name: 'Contact', item: `${SITE_BASE_URL}/sg/contact` },
     ],
   };
@@ -48,7 +48,7 @@ export default async function SingaporeContactPage() {
           <section className="bg-[#173F2B] text-white py-12 sm:py-16 px-4 sm:px-6">
             <div className="max-w-[1240px] mx-auto space-y-3">
               <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-[#E8EFE6]/80">
-                <Link href="/sg" className="hover:text-white">Home</Link>
+                <Link href="/sg" className="hover:text-white">Shop</Link>
                 <ChevronRight className="w-3.5 h-3.5" />
                 <span className="text-white font-semibold">Contact</span>
               </nav>
@@ -56,7 +56,7 @@ export default async function SingaporeContactPage() {
                 Contact Bees Hub Farmland Singapore
               </h1>
               <p className="text-sm sm:text-base text-[#E8EFE6] max-w-2xl leading-relaxed">
-                Direct customer support for Singapore retail orders, PayNow / WhatsApp assistance, COA lab reports, and gift hamper enquiries.
+                Direct customer support for Singapore retail orders, order tracking assistance, and COA lab report enquiries.
               </p>
             </div>
           </section>

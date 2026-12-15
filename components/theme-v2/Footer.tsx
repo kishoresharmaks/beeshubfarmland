@@ -69,21 +69,25 @@ export default function Footer() {
                   About Us
                 </Link>
               </li>
-              <li>
-                <Link href={localePath('/#our-farm')} className="hover:text-white transition-colors">
-                  Our Farm
-                </Link>
-              </li>
+              {!isSingapore && (
+                <li>
+                  <Link href={localePath('/#our-farm')} className="hover:text-white transition-colors">
+                    Our Farm
+                  </Link>
+                </li>
+              )}
               <li>
                 <Link href={localePath('/contact')} className="hover:text-white transition-colors">
                   Contact
                 </Link>
               </li>
-              <li>
-                <Link href={localePath('/blog')} className="hover:text-white transition-colors">
-                  Farm Stories &amp; Blog
-                </Link>
-              </li>
+              {!isSingapore && (
+                <li>
+                  <Link href={localePath('/blog')} className="hover:text-white transition-colors">
+                    Farm Stories &amp; Blog
+                  </Link>
+                </li>
+              )}
             </ul>
           </div>
 
@@ -113,24 +117,30 @@ export default function Footer() {
                   All Products
                 </Link>
               </li>
-              <li>
-                <Link href={localePath('/gift')} className="hover:text-white transition-colors">
-                  Gift Hampers
-                </Link>
-              </li>
+              {!isSingapore && (
+                <li>
+                  <Link href={localePath('/gift')} className="hover:text-white transition-colors">
+                    Gift Hampers
+                  </Link>
+                </li>
+              )}
             </ul>
           </div>
 
-          {/* Column 3: Quality & Gifting (SG) or Business (IN) */}
+          {/* Column 3: Store & Quality (SG) or Business (IN) */}
           <div className="space-y-3">
             <h3 className="font-serif font-semibold text-base text-white">
-              {isSingapore ? 'Quality & Gifting' : 'Business'}
+              {isSingapore ? 'Store & Quality' : 'Business'}
             </h3>
             {isSingapore ? (
               <ul className="space-y-2 text-xs text-[#E8EFE6]/85">
                 <li>
-                  <Link href="/sg/gift" className="hover:text-white transition-colors">
-                    Wellness Gift Hampers
+                  <Link
+                    href="/sg"
+                    onClick={() => setSelectedCategory('All')}
+                    className="hover:text-white transition-colors"
+                  >
+                    Shop All Products
                   </Link>
                 </li>
                 <li>
@@ -139,8 +149,8 @@ export default function Footer() {
                   </Link>
                 </li>
                 <li>
-                  <Link href="/sg/blog" className="hover:text-white transition-colors">
-                    Honey &amp; Purity Guides
+                  <Link href="/sg/contact" className="hover:text-white transition-colors">
+                    Contact Support
                   </Link>
                 </li>
                 <li>
@@ -235,11 +245,13 @@ export default function Footer() {
                   Terms &amp; Conditions
                 </Link>
               </li>
-              <li>
-                <Link href={localePath('/#faq')} className="hover:text-white transition-colors">
-                  FAQs
-                </Link>
-              </li>
+              {!isSingapore && (
+                <li>
+                  <Link href={localePath('/#faq')} className="hover:text-white transition-colors">
+                    FAQs
+                  </Link>
+                </li>
+              )}
             </ul>
           </div>
         </div>

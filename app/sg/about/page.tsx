@@ -33,7 +33,7 @@ export default async function SingaporeAboutPage() {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_BASE_URL}/sg` },
+      { '@type': 'ListItem', position: 1, name: 'Shop', item: `${SITE_BASE_URL}/sg` },
       { '@type': 'ListItem', position: 2, name: 'About Us', item: `${SITE_BASE_URL}/sg/about` },
     ],
   };
@@ -52,7 +52,7 @@ export default async function SingaporeAboutPage() {
           <section className="bg-[#173F2B] text-white py-12 sm:py-16 px-4 sm:px-6">
             <div className="max-w-[1240px] mx-auto space-y-3">
               <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-[#E8EFE6]/80">
-                <Link href="/sg" className="hover:text-white">Home</Link>
+                <Link href="/sg" className="hover:text-white">Shop</Link>
                 <ChevronRight className="w-3.5 h-3.5" />
                 <span className="text-white font-semibold">About Us</span>
               </nav>

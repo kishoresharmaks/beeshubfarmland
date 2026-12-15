@@ -40,10 +40,17 @@ export function buildRegionPath(path: string, region: StoreRegion): string {
   }
 
   // SG mode
+  if (normalized === '/sg/shop') return '/sg';
+  if (normalized.startsWith('/sg/shop?') || normalized.startsWith('/sg/shop#')) {
+    return `/sg${normalized.slice('/sg/shop'.length)}`;
+  }
   if (normalized === '/sg' || normalized.startsWith('/sg/') || normalized.startsWith('/sg?') || normalized.startsWith('/sg#')) {
     return normalized;
   }
-  if (normalized === '/') return '/sg';
+  if (normalized === '/' || normalized === '/shop') return '/sg';
+  if (normalized.startsWith('/shop?') || normalized.startsWith('/shop#')) {
+    return `/sg${normalized.slice('/shop'.length)}`;
+  }
   if (normalized.startsWith('/#')) return `/sg${normalized.slice(1)}`;
   if (normalized.startsWith('/?')) return `/sg${normalized.slice(1)}`;
   return `/sg${normalized}`;

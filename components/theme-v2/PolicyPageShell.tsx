@@ -33,7 +33,7 @@ export default async function PolicyPageShell({
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Home', item: homeUrl },
+      { '@type': 'ListItem', position: 1, name: region === 'SG' ? 'Shop' : 'Home', item: homeUrl },
       { '@type': 'ListItem', position: 2, name: title, item: `${SITE_BASE_URL}${pagePath}` },
     ],
   };
@@ -52,7 +52,9 @@ export default async function PolicyPageShell({
           <section className="bg-[#173F2B] text-white py-12 sm:py-14 px-4 sm:px-6">
             <div className="max-w-[960px] mx-auto space-y-3">
               <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-[#E8EFE6]/80">
-                <Link href={region === 'SG' ? '/sg' : '/'} className="hover:text-white">Home</Link>
+                <Link href={region === 'SG' ? '/sg' : '/'} className="hover:text-white">
+                  {region === 'SG' ? 'Shop' : 'Home'}
+                </Link>
                 <ChevronRight className="w-3.5 h-3.5" />
                 <span className="text-white font-semibold">{title}</span>
               </nav>

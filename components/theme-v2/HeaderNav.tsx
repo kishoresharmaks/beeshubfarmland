@@ -164,6 +164,7 @@ export default function HeaderNav() {
 
   const isShopActive =
     pathname === '/shop' ||
+    pathname === '/sg' ||
     pathname === '/sg/shop' ||
     pathname?.startsWith('/product') ||
     pathname?.startsWith('/sg/product');
@@ -233,9 +234,11 @@ export default function HeaderNav() {
 
           {/* Desktop Navigation */}
           <nav aria-label="Primary Navigation" className="hidden lg:flex items-center gap-1 xl:gap-1.5">
-            <Link href={homePath} className={navLinkClass(pathname === homePath)}>
-              Home
-            </Link>
+            {!isSingapore && (
+              <Link href={homePath} className={navLinkClass(pathname === homePath)}>
+                Home
+              </Link>
+            )}
 
             {/* Shop Dropdown */}
             <div
@@ -265,6 +268,12 @@ export default function HeaderNav() {
               >
                 <Link
                   href={shopPath}
+                  onClick={() => {
+                    if (isSingapore) {
+                      setSelectedCategory('All');
+                      setSearchQuery('');
+                    }
+                  }}
                   className={`pl-2.5 xl:pl-3 pr-1 py-1.5 text-[13px] xl:text-sm whitespace-nowrap transition-colors ${
                     isShopActive
                       ? 'text-[#173F2B] font-semibold'
@@ -360,30 +369,34 @@ export default function HeaderNav() {
                 <Link href="/private-label" className={navLinkClass(pathname === '/private-label')}>
                   Private Label
                 </Link>
+
+                <Link href={giftPath} className={navLinkClass(pathname === giftPath)}>
+                  Gift Hampers
+                </Link>
+
+                <Link href={ourFarmPath} className={navLinkClass(false)}>
+                  Our Farm
+                </Link>
               </>
             )}
-
-            <Link href={giftPath} className={navLinkClass(pathname === giftPath)}>
-              Gift Hampers
-            </Link>
-
-            <Link href={ourFarmPath} className={navLinkClass(false)}>
-              Our Farm
-            </Link>
 
             <Link href={aboutPath} className={navLinkClass(pathname === aboutPath)}>
               About Us
             </Link>
 
-            {isSingapore && (
-              <Link href={blogPath} className={navLinkClass(pathname === blogPath)}>
-                Blog
-              </Link>
-            )}
-
             <Link href={contactPath} className={navLinkClass(pathname === contactPath)}>
               Contact
             </Link>
+
+            {isSingapore && (
+              <button
+                type="button"
+                onClick={() => setIsTrackingModalOpen(true)}
+                className={navLinkClass(false)}
+              >
+                Order Tracking
+              </button>
+            )}
           </nav>
 
           {/* Right-Side Actions */}
@@ -417,12 +430,14 @@ export default function HeaderNav() {
 
             {/* Primary CTA */}
             {isSingapore ? (
-              <Link
-                href={shopPath}
-                className="hidden sm:inline-flex items-center justify-center h-9 px-4 rounded-full bg-[#173F2B] hover:bg-[#102E20] text-white font-semibold text-xs whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A97843]"
+              <button
+                type="button"
+                onClick={() => setIsTrackingModalOpen(true)}
+                className="hidden sm:inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-full bg-[#173F2B] hover:bg-[#102E20] text-white font-semibold text-xs whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A97843]"
               >
-                <span>Shop Now</span>
-              </Link>
+                <PackageCheck className="w-3.5 h-3.5" />
+                <span>Track Order</span>
+              </button>
             ) : (
               <button
                 type="button"
@@ -638,13 +653,15 @@ export default function HeaderNav() {
 
               {/* Links */}
               <div className="flex-1 overflow-y-auto px-5 py-3 space-y-1">
-                <Link
-                  href={homePath}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={mobileNavLinkClass(pathname === homePath)}
-                >
-                  Home
-                </Link>
+                {!isSingapore && (
+                  <Link
+                    href={homePath}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={mobileNavLinkClass(pathname === homePath)}
+                  >
+                    Home
+                  </Link>
+                )}
 
                 {/* Shop Category Accordion */}
                 <div className="border border-[#E4E7E1] rounded-xl p-3 bg-[#F7F4EB]/50 space-y-2">
@@ -715,22 +732,22 @@ export default function HeaderNav() {
                     >
                       Private Label
                     </Link>
+                    <Link
+                      href={giftPath}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={mobileNavLinkClass(pathname === giftPath)}
+                    >
+                      Gift Hampers
+                    </Link>
+                    <Link
+                      href={ourFarmPath}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={mobileNavLinkClass(false)}
+                    >
+                      Our Farm
+                    </Link>
                   </>
                 )}
-                <Link
-                  href={giftPath}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={mobileNavLinkClass(pathname === giftPath)}
-                >
-                  Gift Hampers
-                </Link>
-                <Link
-                  href={ourFarmPath}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={mobileNavLinkClass(false)}
-                >
-                  Our Farm
-                </Link>
                 <Link
                   href={aboutPath}
                   onClick={() => setMobileMenuOpen(false)}
@@ -738,13 +755,15 @@ export default function HeaderNav() {
                 >
                   About Us
                 </Link>
-                <Link
-                  href={blogPath}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={mobileNavLinkClass(pathname === blogPath)}
-                >
-                  Farm Stories
-                </Link>
+                {!isSingapore && (
+                  <Link
+                    href={blogPath}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={mobileNavLinkClass(pathname === blogPath)}
+                  >
+                    Farm Stories
+                  </Link>
+                )}
                 <Link
                   href={contactPath}
                   onClick={() => setMobileMenuOpen(false)}

@@ -28,7 +28,7 @@ function extractUrlBlocks(xml: string): Array<{ loc: string; lastmod?: string; c
 
 test('1. Static pages without modification metadata do not receive fabricated lastmod', () => {
   const staticEntries = buildStaticSitemapEntries('https://beeshubfarmland.com');
-  assert.ok(staticEntries.length === 22, `Expected 22 static URLs, got ${staticEntries.length}`);
+  assert.ok(staticEntries.length === 19, `Expected 19 static URLs, got ${staticEntries.length}`);
 
   for (const entry of staticEntries) {
     assert.equal(entry.lastModified, undefined, `Static URL ${entry.url} must not have fabricated lastModified`);
@@ -89,11 +89,11 @@ test('4. Blog modification dates are preserved when valid and omitted when inval
   });
 
   const inValidBlog = entries.find((e) => e.url === 'https://beeshubfarmland.com/blog/pure-forest-honey');
-  const sgValidBlog = entries.find((e) => e.url === 'https://beeshubfarmland.com/sg/blog/pure-forest-honey');
+  const sgBlog = entries.find((e) => e.url === 'https://beeshubfarmland.com/sg/blog/pure-forest-honey');
   const inBadDateBlog = entries.find((e) => e.url === 'https://beeshubfarmland.com/blog/raw-banana-benefits');
 
   assert.equal(inValidBlog?.lastModified?.toISOString(), validBlogDate);
-  assert.equal(sgValidBlog?.lastModified?.toISOString(), validBlogDate);
+  assert.equal(sgBlog, undefined);
   assert.equal(inBadDateBlog?.lastModified, undefined);
 });
 
@@ -112,7 +112,7 @@ test('5. Category modification dates are preserved when valid and omitted when i
     (e) => e.url === 'https://beeshubfarmland.com/shop?category=Healthy%20Foods'
   );
   const sgHealthy = entries.find(
-    (e) => e.url === 'https://beeshubfarmland.com/sg/shop?category=Healthy%20Foods'
+    (e) => e.url === 'https://beeshubfarmland.com/sg?category=Healthy%20Foods'
   );
   const inPowder = entries.find(
     (e) => e.url === 'https://beeshubfarmland.com/shop?category=Powder'
@@ -144,11 +144,8 @@ test('6. India and Singapore URLs preserve exact regional structure without /sg/
 
   const expectedSg = [
     'https://beeshubfarmland.com/sg',
-    'https://beeshubfarmland.com/sg/shop',
-    'https://beeshubfarmland.com/sg/gift',
     'https://beeshubfarmland.com/sg/about',
     'https://beeshubfarmland.com/sg/contact',
-    'https://beeshubfarmland.com/sg/blog',
     'https://beeshubfarmland.com/sg/shipping-policy',
     'https://beeshubfarmland.com/sg/return-policy',
     'https://beeshubfarmland.com/sg/privacy-policy',
@@ -159,6 +156,9 @@ test('6. India and Singapore URLs preserve exact regional structure without /sg/
     assert.ok(urls.has(url), `Missing expected URL: ${url}`);
   }
 
+  assert.equal(urls.has('https://beeshubfarmland.com/sg/shop'), false);
+  assert.equal(urls.has('https://beeshubfarmland.com/sg/gift'), false);
+  assert.equal(urls.has('https://beeshubfarmland.com/sg/blog'), false);
   assert.equal(urls.has('https://beeshubfarmland.com/sg/private-label'), false);
   assert.equal(urls.has('https://beeshubfarmland.com/sg/services'), false);
 });
@@ -177,9 +177,9 @@ test('7. White-label and private-label categories remain India-only', () => {
   const urls = entries.map((e) => e.url);
   assert.ok(urls.includes('https://beeshubfarmland.com/shop?category=Product%20(White%20Label)'));
   assert.ok(urls.includes('https://beeshubfarmland.com/shop?category=Private%20Label%20Honey'));
-  assert.equal(urls.includes('https://beeshubfarmland.com/sg/shop?category=Product%20(White%20Label)'), false);
-  assert.equal(urls.includes('https://beeshubfarmland.com/sg/shop?category=Private%20Label%20Honey'), false);
-  assert.ok(urls.includes('https://beeshubfarmland.com/sg/shop?category=Oil'));
+  assert.equal(urls.includes('https://beeshubfarmland.com/sg?category=Product%20(White%20Label)'), false);
+  assert.equal(urls.includes('https://beeshubfarmland.com/sg?category=Private%20Label%20Honey'), false);
+  assert.ok(urls.includes('https://beeshubfarmland.com/sg?category=Oil'));
 });
 
 test('8. Duplicate URLs are removed cleanly', () => {
@@ -229,7 +229,7 @@ test('10. Database connection failure gracefully returns valid static sitemap en
   assert.equal(xml.includes('<lastmod>'), false, 'Fallback XML must not fabricate <lastmod>');
 
   const locs = extractLocs(xml);
-  assert.equal(locs.length, 22);
+  assert.equal(locs.length, 19);
   assert.ok(locs.includes('https://beeshubfarmland.com'));
   assert.ok(locs.includes('https://beeshubfarmland.com/sg'));
   assert.ok(locs.includes('https://beeshubfarmland.com/private-label'));

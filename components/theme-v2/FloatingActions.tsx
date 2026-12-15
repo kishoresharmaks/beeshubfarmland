@@ -2,14 +2,14 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Phone, MessageCircle, Briefcase, Gift, ShoppingBag } from 'lucide-react';
+import { Phone, MessageCircle, Briefcase, PackageCheck, ShoppingBag } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 
 /**
  * Floating WhatsApp Customer Support + Mobile Quick Action Bar
  */
 export default function FloatingActions() {
-  const { openQuoteModal, isSingapore, localePath, regionContact } = useStore();
+  const { openQuoteModal, setIsTrackingModalOpen, isSingapore, localePath, regionContact } = useStore();
 
   const whatsappUrl = `${regionContact.whatsappBase}?text=${encodeURIComponent(
     isSingapore
@@ -45,13 +45,14 @@ export default function FloatingActions() {
       {/* Mobile Bottom Paired Action Bar */}
       <div className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E4E7E1] px-3 py-2 flex items-center gap-2.5 shadow-xl">
         {isSingapore ? (
-          <Link
-            href={localePath('/gift')}
+          <button
+            type="button"
+            onClick={() => setIsTrackingModalOpen(true)}
             className="flex-1 py-2.5 rounded-full bg-[#A97843] text-white font-semibold text-xs flex items-center justify-center gap-1.5"
           >
-            <Gift className="w-3.5 h-3.5" />
-            <span>Gift Hampers</span>
-          </Link>
+            <PackageCheck className="w-3.5 h-3.5" />
+            <span>Track Order</span>
+          </button>
         ) : (
           <button
             type="button"

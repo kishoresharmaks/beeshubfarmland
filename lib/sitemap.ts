@@ -23,24 +23,24 @@ const SHARED_STATIC_PATHS: ReadonlyArray<{
   lastModified?: string;
 }> = [
   { path: '/', changeFrequency: 'daily', priority: 1.0 },
-  { path: '/shop', changeFrequency: 'daily', priority: 0.95 },
-  { path: '/gift', changeFrequency: 'weekly', priority: 0.95 },
   { path: '/about', changeFrequency: 'monthly', priority: 0.85 },
   { path: '/contact', changeFrequency: 'monthly', priority: 0.85 },
-  { path: '/blog', changeFrequency: 'daily', priority: 0.9 },
   { path: '/shipping-policy', changeFrequency: 'monthly', priority: 0.5 },
   { path: '/return-policy', changeFrequency: 'monthly', priority: 0.5 },
   { path: '/privacy-policy', changeFrequency: 'monthly', priority: 0.5 },
   { path: '/terms', changeFrequency: 'monthly', priority: 0.5 },
 ];
 
-// India-only B2B & manufacturing routes (never exposed under /sg)
+// India-only routes (never exposed under /sg)
 const INDIA_ONLY_STATIC_PATHS: ReadonlyArray<{
   path: string;
   changeFrequency: 'daily' | 'weekly' | 'monthly';
   priority: number;
   lastModified?: string;
 }> = [
+  { path: '/shop', changeFrequency: 'daily', priority: 0.95 },
+  { path: '/gift', changeFrequency: 'weekly', priority: 0.95 },
+  { path: '/blog', changeFrequency: 'daily', priority: 0.9 },
   { path: '/private-label', changeFrequency: 'weekly', priority: 0.95 },
   { path: '/services', changeFrequency: 'weekly', priority: 0.9 },
 ];
@@ -173,13 +173,15 @@ export function buildSitemapEntries(
       const rawName = String(cat.name).trim();
       if (rawName === 'undefined' || rawName === 'null') return [];
       const isWhiteOrPrivateLabel = /white\s*label|private\s*label/i.test(rawName);
-      const path = `/shop?category=${encodeURIComponent(rawName)}`;
+      const encodedCategory = encodeURIComponent(rawName);
+      const inPath = `/shop?category=${encodedCategory}`;
+      const sgPath = `/sg?category=${encodedCategory}`;
       const lastModified = parseValidDate(cat.updatedAt);
 
       if (isWhiteOrPrivateLabel) {
         return [
           {
-            url: `${baseUrl}${path}`,
+            url: `${baseUrl}${inPath}`,
             ...(lastModified ? { lastModified } : {}),
             changeFrequency: 'weekly' as const,
             priority: 0.85,
@@ -189,13 +191,13 @@ export function buildSitemapEntries(
 
       return [
         {
-          url: `${baseUrl}${path}`,
+          url: `${baseUrl}${inPath}`,
           ...(lastModified ? { lastModified } : {}),
           changeFrequency: 'weekly' as const,
           priority: 0.85,
         },
         {
-          url: `${baseUrl}/sg${path}`,
+          url: `${baseUrl}${sgPath}`,
           ...(lastModified ? { lastModified } : {}),
           changeFrequency: 'weekly' as const,
           priority: 0.85,
@@ -243,12 +245,6 @@ export function buildSitemapEntries(
     return [
       {
         url: `${baseUrl}${path}`,
-        ...(lastModified ? { lastModified } : {}),
-        changeFrequency: 'weekly' as const,
-        priority: 0.7,
-      },
-      {
-        url: `${baseUrl}/sg${path}`,
         ...(lastModified ? { lastModified } : {}),
         changeFrequency: 'weekly' as const,
         priority: 0.7,

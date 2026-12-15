@@ -91,7 +91,7 @@ export function getOrganizationGraphJsonLd(region: StoreRegion) {
           },
           potentialAction: {
             '@type': 'SearchAction',
-            target: `${SITE_BASE_URL}/sg/shop?search={search_term_string}`,
+            target: `${SITE_BASE_URL}/sg?search={search_term_string}`,
             'query-input': 'required name=search_term_string',
           },
         },

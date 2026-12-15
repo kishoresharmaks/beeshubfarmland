@@ -1,108 +1,62 @@
-import React from 'react';
 import type { Metadata } from 'next';
 import { StoreProvider } from '@/context/StoreContext';
-import StoreThemeV2 from '@/components/theme-v2/StoreThemeV2';
 import { getServerStoreData } from '@/lib/serverCatalog';
-import { formatProductDisplayName, getProductSlugUrl } from '@/lib/productFormatting';
-import { SG_RETAIL_FAQS } from '@/lib/faqData';
-import { SITE_BASE_URL, convertInrToSgd } from '@/lib/regionConfig';
 import { buildRegionAlternates } from '@/lib/seo';
+import AnnouncementBar from '@/components/theme-v2/AnnouncementBar';
+import HeaderNav from '@/components/theme-v2/HeaderNav';
+import ProductCatalogSection from '@/components/theme-v2/store-bridge/ProductCatalogSection';
+import Footer from '@/components/theme-v2/Footer';
+import CartDrawer from '@/components/theme-v2/store-bridge/CartDrawer';
+import CheckoutModal from '@/components/theme-v2/store-bridge/CheckoutModal';
+import ProductQuickViewModal from '@/components/theme-v2/store-bridge/ProductQuickViewModal';
+import OrderTrackingModal from '@/components/theme-v2/store-bridge/OrderTrackingModal';
+import QuoteModal from '@/components/theme-v2/QuoteModal';
+import FloatingActions from '@/components/theme-v2/FloatingActions';
 
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: {
-    absolute: 'Bees Hub Farmland Singapore | Pure Forest Honey & Superfoods (SGD)',
-  },
+  title: 'Shop Pure Honey, Oils & Superfood Powders (SGD)',
   description:
-    'Shop lab-tested raw forest honey, Nendran banana powder, dates powder, and wood cold-pressed coconut oil in SGD. Direct farm purity for Singapore homes.',
-  keywords: [
-    'Pure Forest Honey Singapore',
-    'Raw Wild Honey Singapore',
-    'Lab Tested Honey Singapore',
-    'Cold Pressed Coconut Oil Singapore',
-    'Nendran Banana Powder Singapore',
-    'Natural Dates Powder Singapore',
-    'Moringa Leaf Powder Singapore',
-    'Wellness Gift Hampers Singapore',
-    'Bees Hub Farmland Singapore',
-  ],
+    'Shop lab-tested wild forest honey, dehydrated Nendran banana and dates powders, wood cold-pressed oils, and makhana in SGD for Singapore delivery.',
   alternates: buildRegionAlternates('/', 'SG', true),
 };
 
 export default async function SingaporeHomePage() {
   const initialData = await getServerStoreData('SG');
 
-  const faqJsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: SG_RETAIL_FAQS.map((item) => ({
-      '@type': 'Question',
-      name: item.q,
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: item.a,
-      },
-    })),
-  };
-
-  const featuredForSchema = (initialData.products || []).slice(0, 8);
-  const catalogJsonLd =
-    featuredForSchema.length > 0
-      ? {
-          '@context': 'https://schema.org',
-          '@type': 'ItemList',
-          name: 'Bees Hub Farmland Singapore Featured Products',
-          itemListElement: featuredForSchema.map((p: any, idx: number) => {
-            const displayName = formatProductDisplayName(p.name);
-            const productUrl = `${SITE_BASE_URL}/sg${getProductSlugUrl(p)}`;
-            const imageUrl =
-              p.image && p.image.startsWith('http')
-                ? p.image
-                : `${SITE_BASE_URL}${p.image?.startsWith('/') ? p.image : '/images/beeshub-logo.png'}`;
-
-            return {
-              '@type': 'ListItem',
-              position: idx + 1,
-              item: {
-                '@type': 'Product',
-                name: displayName,
-                description: p.description || displayName,
-                image: imageUrl,
-                url: productUrl,
-                brand: {
-                  '@type': 'Brand',
-                  name: 'Bees Hub Farmland',
-                },
-                offers: {
-                  '@type': 'Offer',
-                  price: convertInrToSgd(p.price, p.priceSgd),
-                  priceCurrency: 'SGD',
-                  availability:
-                    p.quantity > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-                  url: productUrl,
-                },
-              },
-            };
-          }),
-        }
-      : null;
-
   return (
-    <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
-      />
-      {catalogJsonLd && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(catalogJsonLd) }}
-        />
-      )}
-      <StoreProvider initialData={initialData} region="SG">
-        <StoreThemeV2 />
-      </StoreProvider>
-    </>
+    <StoreProvider initialData={initialData} region="SG">
+      <div className="min-h-screen bg-white text-[#202820] flex flex-col justify-between">
+        <AnnouncementBar />
+        <HeaderNav />
+
+        <main className="flex-1">
+          <section className="bg-[#173F2B] text-white py-10 sm:py-14 px-4 sm:px-6">
+            <div className="max-w-[1240px] mx-auto space-y-2.5">
+              <span className="inline-block text-[11px] font-semibold uppercase tracking-widest text-[#D59B52]">
+                Bees Hub Farmland · Singapore Store (SGD)
+              </span>
+              <h1 className="font-serif font-bold text-3xl sm:text-4xl lg:text-5xl tracking-tight">
+                Shop Farm-Sourced Products (SGD)
+              </h1>
+              <p className="text-sm sm:text-base text-[#E8EFE6] max-w-2xl leading-relaxed">
+                Pure forest honey, solar-dehydrated superfood powders, and wood cold-pressed oils—lab tested and delivered to Singapore households.
+              </p>
+            </div>
+          </section>
+
+          <ProductCatalogSection />
+        </main>
+
+        <Footer />
+        <CartDrawer />
+        <CheckoutModal />
+        <ProductQuickViewModal />
+        <OrderTrackingModal />
+        <QuoteModal />
+        <FloatingActions />
+      </div>
+    </StoreProvider>
   );
 }
