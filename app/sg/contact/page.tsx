@@ -64,13 +64,15 @@ export default async function SingaporeContactPage() {
           <section className="max-w-[1240px] mx-auto px-4 sm:px-6 py-12 sm:py-16 grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="bg-[#F7F4EB]/55 rounded-2xl p-6 border border-[#E4E7E1] space-y-3">
               <MapPin className="w-6 h-6 text-[#173F2B]" />
-              <h2 className="font-serif font-semibold text-lg text-[#202820]">Farm Origin &amp; Export Desk</h2>
+              <h2 className="font-serif font-semibold text-lg text-[#202820]">Singapore Office</h2>
               <p className="text-xs sm:text-sm text-[#6B756B] leading-relaxed">
                 BEES HUB FARMLAND PRIVATE LIMITED
                 <br />
-                Nagercoil, Kanyakumari District,
+                BLOCK 430C FERNVALE LINK #03-229
                 <br />
-                Tamil Nadu - 629501, India
+                FERNVALE RIDGE
+                <br />
+                SINGAPORE 793430
               </p>
             </div>
 

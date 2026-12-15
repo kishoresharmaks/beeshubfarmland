@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import PolicyPageShell from '@/components/theme-v2/PolicyPageShell';
-import { getCompanyConfig } from '@/lib/companyConfig';
+import { getRegionContact, SINGAPORE_OFFICE_ADDRESS } from '@/lib/regionConfig';
 import { buildRegionAlternates } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default function SingaporeTermsPage() {
-  const company = getCompanyConfig();
+  const contact = getRegionContact('SG');
 
   return (
     <PolicyPageShell
@@ -37,11 +37,15 @@ export default function SingaporeTermsPage() {
       </div>
 
       <div className="space-y-2">
-        <h2 className="font-serif font-bold text-xl text-[#173F2B]">3. Origin &amp; Contact</h2>
+        <h2 className="font-serif font-bold text-xl text-[#173F2B]">3. Singapore Office &amp; Contact</h2>
         <p className="text-[#6B756B]">
-          Products are harvested and packed by {company.name} (Nagercoil, Kanyakumari District, Tamil Nadu – 629501, India). For order assistance, contact{' '}
-          <a href={`mailto:${company.email}`} className="text-[#173F2B] font-semibold underline">
-            {company.email}
+          Singapore Storefront Office: {SINGAPORE_OFFICE_ADDRESS.singleLine}. Farm origin and packing: BEES HUB FARMLAND PRIVATE LIMITED (Kanyakumari, India). For order assistance, contact{' '}
+          <a href={`mailto:${contact.email}`} className="text-[#173F2B] font-semibold underline">
+            {contact.email}
+          </a>{' '}
+          or{' '}
+          <a href={contact.telHref} className="text-[#173F2B] font-semibold underline">
+            {contact.phoneDisplay}
           </a>
           .
         </p>

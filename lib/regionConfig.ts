@@ -102,17 +102,36 @@ export function formatDirectCurrency(amount: number, currency: 'INR' | 'SGD' = '
   return `₹${Math.round(num).toLocaleString('en-IN')}`;
 }
 
+export const SINGAPORE_OFFICE_ADDRESS = {
+  lines: [
+    'BLOCK 430C FERNVALE LINK #03-229',
+    'FERNVALE RIDGE',
+    'SINGAPORE 793430',
+  ],
+  streetAddress: 'BLOCK 430C FERNVALE LINK #03-229, FERNVALE RIDGE',
+  postalCode: '793430',
+  singleLine: 'BLOCK 430C FERNVALE LINK #03-229, FERNVALE RIDGE, SINGAPORE 793430',
+} as const;
+
 export function getRegionContact(region: StoreRegion) {
   if (region === 'SG') {
-    const sgPhone = process.env.NEXT_PUBLIC_SG_PHONE || '9578784431';
-    const sgDial = process.env.NEXT_PUBLIC_SG_WHATSAPP_COUNTRY_CODE || '91';
+    const sgPhone = process.env.NEXT_PUBLIC_SG_PHONE || '88028367';
+    const sgDial = process.env.NEXT_PUBLIC_SG_WHATSAPP_COUNTRY_CODE || '65';
     const sgEmail = process.env.NEXT_PUBLIC_SG_EMAIL || 'admin@beeshubfarmland.com';
-    const cleanDigits = sgPhone.replace(/\D/g, '') || '9578784431';
+    const cleanDigits = sgPhone.replace(/\D/g, '') || '88028367';
+    const formattedSg =
+      sgDial === '65' && cleanDigits.length === 8
+        ? `+65 ${cleanDigits.slice(0, 4)} ${cleanDigits.slice(4)}`
+        : sgDial === '65'
+          ? `+65 ${sgPhone}`
+          : `+${sgDial} ${sgPhone}`;
     return {
-      phoneDisplay: sgDial === '65' ? `+65 ${sgPhone}` : `+${sgDial} ${sgPhone}`,
+      phoneDisplay: formattedSg,
       telHref: `tel:+${sgDial}${cleanDigits}`,
       whatsappBase: `https://wa.me/${sgDial}${cleanDigits}`,
       email: sgEmail,
+      addressLines: SINGAPORE_OFFICE_ADDRESS.lines,
+      addressSingleLine: SINGAPORE_OFFICE_ADDRESS.singleLine,
     };
   }
 
@@ -124,6 +143,13 @@ export function getRegionContact(region: StoreRegion) {
     telHref: `tel:+91${cleanDigits}`,
     whatsappBase: `https://wa.me/91${cleanDigits}`,
     email: inEmail,
+    addressLines: [
+      'Door No :2/26-1,',
+      'MUHILANVILAI, Monikettipottal-Post,',
+      'Nagercoil, Kanayakumari-District, Pin - 629501.',
+    ] as readonly string[],
+    addressSingleLine:
+      'Door No :2/26-1, MUHILANVILAI, Monikettipottal-Post, Nagercoil, Kanayakumari-District, Pin - 629501.',
   };
 }
 

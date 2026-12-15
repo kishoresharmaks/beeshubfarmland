@@ -262,8 +262,19 @@ export default function Footer() {
             <div className="flex items-start gap-2.5">
               <MapPin className="w-4 h-4 text-[#A97843] shrink-0 mt-0.5" />
               <address className="not-italic leading-relaxed text-[#E8EFE6]/90">
-                <strong className="text-white block mb-0.5">BEES HUB FARMLAND PRIVATE LIMITED</strong>
-                {(() => {
+                <strong className="text-white block mb-0.5">
+                  BEES HUB FARMLAND PRIVATE LIMITED{isSingapore ? ' · Singapore Office' : ''}
+                </strong>
+                {isSingapore ? (
+                  <>
+                    {regionContact.addressLines.map((line, i) => (
+                      <React.Fragment key={line}>
+                        {line}
+                        {i < regionContact.addressLines.length - 1 && <br />}
+                      </React.Fragment>
+                    ))}
+                  </>
+                ) : (() => {
                   const cleanAddr = (companyConfig.address || '').replace(/^Factory\s*:\s*/i, '').trim();
                   if (!cleanAddr || /2\/26-1/i.test(cleanAddr)) {
                     return (
@@ -399,7 +410,7 @@ export default function Footer() {
           </p>
           <p>
             {isSingapore
-              ? 'Serving Singapore · Sourced from Kanyakumari, India'
+              ? 'Singapore 793430 · Sourced from Kanyakumari, India'
               : 'Nagercoil, Kanyakumari District, Tamil Nadu – 629501, India'}
           </p>
         </div>
