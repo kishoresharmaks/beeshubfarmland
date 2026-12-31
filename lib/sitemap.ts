@@ -23,6 +23,7 @@ const SHARED_STATIC_PATHS: ReadonlyArray<{
   lastModified?: string;
 }> = [
   { path: '/', changeFrequency: 'daily', priority: 1.0 },
+  { path: '/our-story', changeFrequency: 'monthly', priority: 0.85 },
   { path: '/about', changeFrequency: 'monthly', priority: 0.85 },
   { path: '/contact', changeFrequency: 'monthly', priority: 0.85 },
   { path: '/shipping-policy', changeFrequency: 'monthly', priority: 0.5 },

@@ -65,6 +65,11 @@ export default function Footer() {
 
             <ul className="space-y-2 text-xs text-[#E8EFE6]">
               <li>
+                <Link href={localePath('/our-story')} className="hover:text-white transition-colors">
+                  Our Story
+                </Link>
+              </li>
+              <li>
                 <Link href={localePath('/about')} className="hover:text-white transition-colors">
                   About Us
                 </Link>

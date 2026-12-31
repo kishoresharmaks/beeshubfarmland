@@ -97,13 +97,19 @@ export default function OurFarmSection() {
               ))}
             </ul>
 
-            <div className="pt-2">
+            <div className="pt-2 flex flex-wrap items-center gap-3">
               <Link
                 href={localePath('/about')}
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#173F2B] hover:bg-[#102E20] text-white font-semibold text-xs sm:text-sm transition-colors"
               >
                 <span>About Our Farm</span>
                 <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                href={localePath('/our-story')}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-[#173F2B]/30 hover:border-[#173F2B] bg-white hover:bg-[#E8EFE6]/60 text-[#173F2B] font-semibold text-xs sm:text-sm transition-colors"
+              >
+                <span>Read Our Story</span>
               </Link>
             </div>
           </div>

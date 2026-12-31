@@ -100,4 +100,36 @@ h1, h2, h3, h4, .font-heading, .font-serif, .font-editorial {
     backdrop-filter: blur(12px);
     border: 1px solid var(--color-line);
   }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .text-pretty {
+    text-wrap: pretty;
+  }
+}
+
+/* Scroll reading progress indicator (used on editorial pages) */
+@keyframes story-grow-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.story-progress-bar {
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .story-progress-bar {
+      animation: story-grow-progress auto linear;
+      animation-timeline: scroll(root block);
+    }
+  }
 }

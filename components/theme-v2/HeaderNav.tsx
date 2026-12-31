@@ -45,14 +45,19 @@ export default function HeaderNav() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [shopDropdownOpen, setShopDropdownOpen] = useState(false);
+  const [aboutDropdownOpen, setAboutDropdownOpen] = useState(false);
   const [mobileShopOpen, setMobileShopOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const shopDropdownRef = useRef<HTMLDivElement>(null);
+  const aboutDropdownRef = useRef<HTMLDivElement>(null);
   const hoverOpenedAtRef = useRef<number>(0);
   const closeDropdownTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pinnedByClickRef = useRef<boolean>(false);
+  const aboutCloseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const aboutPinnedRef = useRef<boolean>(false);
+  const aboutHoverOpenedAtRef = useRef<number>(0);
 
   const clearCloseTimer = () => {
     if (closeDropdownTimeoutRef.current) {
@@ -61,11 +66,21 @@ export default function HeaderNav() {
     }
   };
 
+  const clearAboutCloseTimer = () => {
+    if (aboutCloseTimeoutRef.current) {
+      clearTimeout(aboutCloseTimeoutRef.current);
+      aboutCloseTimeoutRef.current = null;
+    }
+  };
+
   useEffect(() => {
     clearCloseTimer();
+    clearAboutCloseTimer();
     pinnedByClickRef.current = false;
+    aboutPinnedRef.current = false;
     setMobileMenuOpen(false);
     setShopDropdownOpen(false);
+    setAboutDropdownOpen(false);
     setSearchOpen(false);
   }, [pathname]);
 
@@ -92,10 +107,13 @@ export default function HeaderNav() {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         clearCloseTimer();
+        clearAboutCloseTimer();
         pinnedByClickRef.current = false;
+        aboutPinnedRef.current = false;
         setSearchOpen(false);
         setMobileMenuOpen(false);
         setShopDropdownOpen(false);
+        setAboutDropdownOpen(false);
       }
     };
     const handleClickOutside = (e: MouseEvent) => {
@@ -104,11 +122,17 @@ export default function HeaderNav() {
         pinnedByClickRef.current = false;
         setShopDropdownOpen(false);
       }
+      if (aboutDropdownRef.current && !aboutDropdownRef.current.contains(e.target as Node)) {
+        clearAboutCloseTimer();
+        aboutPinnedRef.current = false;
+        setAboutDropdownOpen(false);
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     document.addEventListener('mousedown', handleClickOutside);
     return () => {
       clearCloseTimer();
+      clearAboutCloseTimer();
       window.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('mousedown', handleClickOutside);
     };
@@ -173,6 +197,8 @@ export default function HeaderNav() {
   const giftPath = localePath('/gift');
   const ourFarmPath = localePath('/#our-farm');
   const aboutPath = localePath('/about');
+  const ourStoryPath = localePath('/our-story');
+  const isAboutActive = pathname === aboutPath || pathname === ourStoryPath;
   const blogPath = localePath('/blog');
   const contactPath = localePath('/contact');
 
@@ -380,9 +406,126 @@ export default function HeaderNav() {
               </>
             )}
 
-            <Link href={aboutPath} className={navLinkClass(pathname === aboutPath)}>
-              About Us
-            </Link>
+            {isSingapore ? (
+              <>
+                <Link href={ourStoryPath} className={navLinkClass(pathname === ourStoryPath)}>
+                  Our Story
+                </Link>
+                <Link href={aboutPath} className={navLinkClass(pathname === aboutPath)}>
+                  About Us
+                </Link>
+              </>
+            ) : (
+              <div
+                ref={aboutDropdownRef}
+                className="relative"
+                onMouseEnter={() => {
+                  clearAboutCloseTimer();
+                  if (!aboutDropdownOpen) {
+                    aboutHoverOpenedAtRef.current = Date.now();
+                  }
+                  setAboutDropdownOpen(true);
+                }}
+                onMouseLeave={() => {
+                  if (aboutPinnedRef.current) return;
+                  clearAboutCloseTimer();
+                  aboutCloseTimeoutRef.current = setTimeout(() => {
+                    setAboutDropdownOpen(false);
+                  }, 160);
+                }}
+              >
+                <div
+                  className={`flex items-center rounded-lg transition-colors ${
+                    isAboutActive
+                      ? 'bg-[#E8EFE6] text-[#173F2B]'
+                      : 'hover:bg-[#F7F4EB]'
+                  }`}
+                >
+                  <Link
+                    href={aboutPath}
+                    className={`pl-2.5 xl:pl-3 pr-1 py-1.5 text-[13px] xl:text-sm whitespace-nowrap transition-colors ${
+                      isAboutActive
+                        ? 'text-[#173F2B] font-semibold'
+                        : 'font-medium text-[#202820] hover:text-[#173F2B]'
+                    }`}
+                  >
+                    About Us
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clearAboutCloseTimer();
+                      if (aboutDropdownOpen && !aboutPinnedRef.current && Date.now() - aboutHoverOpenedAtRef.current < 400) {
+                        aboutPinnedRef.current = true;
+                        return;
+                      }
+                      setAboutDropdownOpen((prev) => {
+                        const next = !prev;
+                        aboutPinnedRef.current = next;
+                        return next;
+                      });
+                    }}
+                    className="pr-2 pl-0.5 py-1.5 rounded-r-lg text-[#6B756B] hover:text-[#173F2B] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#173F2B]"
+                    aria-expanded={aboutDropdownOpen}
+                    aria-haspopup="true"
+                    aria-label="Toggle about menu"
+                  >
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                        aboutDropdownOpen ? 'rotate-180 text-[#173F2B]' : ''
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {aboutDropdownOpen && (
+                  <div className="absolute top-full left-0 pt-2 w-[220px] z-50">
+                    <div
+                      role="menu"
+                      className="w-full bg-white rounded-2xl shadow-xl border border-[#E4E7E1] p-2 space-y-0.5"
+                    >
+                      <Link
+                        href={ourStoryPath}
+                        role="menuitem"
+                        onClick={() => {
+                          clearAboutCloseTimer();
+                          aboutPinnedRef.current = false;
+                          setAboutDropdownOpen(false);
+                        }}
+                        className="w-full px-3 py-2 rounded-xl hover:bg-[#F7F4EB] text-xs font-semibold text-[#202820] hover:text-[#173F2B] flex items-center justify-between transition-colors"
+                      >
+                        <span>Our Story</span>
+                        <ArrowRight className="w-3.5 h-3.5 text-[#A97843]" />
+                      </Link>
+                      <Link
+                        href={aboutPath}
+                        role="menuitem"
+                        onClick={() => {
+                          clearAboutCloseTimer();
+                          aboutPinnedRef.current = false;
+                          setAboutDropdownOpen(false);
+                        }}
+                        className="w-full px-3 py-2 rounded-xl hover:bg-[#F7F4EB] text-xs font-medium text-[#202820] hover:text-[#173F2B] flex items-center justify-between transition-colors"
+                      >
+                        <span>About the Farm</span>
+                      </Link>
+                      <Link
+                        href={`${aboutPath}#certifications`}
+                        role="menuitem"
+                        onClick={() => {
+                          clearAboutCloseTimer();
+                          aboutPinnedRef.current = false;
+                          setAboutDropdownOpen(false);
+                        }}
+                        className="w-full px-3 py-2 rounded-xl hover:bg-[#F7F4EB] text-xs font-medium text-[#202820] hover:text-[#173F2B] flex items-center justify-between transition-colors"
+                      >
+                        <span>Certifications</span>
+                      </Link>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             <Link href={contactPath} className={navLinkClass(pathname === contactPath)}>
               Contact
@@ -748,6 +891,13 @@ export default function HeaderNav() {
                     </Link>
                   </>
                 )}
+                <Link
+                  href={ourStoryPath}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={mobileNavLinkClass(pathname === ourStoryPath)}
+                >
+                  Our Story
+                </Link>
                 <Link
                   href={aboutPath}
                   onClick={() => setMobileMenuOpen(false)}

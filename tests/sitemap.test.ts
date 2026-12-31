@@ -28,7 +28,7 @@ function extractUrlBlocks(xml: string): Array<{ loc: string; lastmod?: string; c
 
 test('1. Static pages without modification metadata do not receive fabricated lastmod', () => {
   const staticEntries = buildStaticSitemapEntries('https://beeshubfarmland.com');
-  assert.ok(staticEntries.length === 19, `Expected 19 static URLs, got ${staticEntries.length}`);
+  assert.ok(staticEntries.length === 21, `Expected 21 static URLs, got ${staticEntries.length}`);
 
   for (const entry of staticEntries) {
     assert.equal(entry.lastModified, undefined, `Static URL ${entry.url} must not have fabricated lastModified`);
@@ -131,6 +131,7 @@ test('6. India and Singapore URLs preserve exact regional structure without /sg/
     'https://beeshubfarmland.com',
     'https://beeshubfarmland.com/shop',
     'https://beeshubfarmland.com/gift',
+    'https://beeshubfarmland.com/our-story',
     'https://beeshubfarmland.com/about',
     'https://beeshubfarmland.com/contact',
     'https://beeshubfarmland.com/blog',
@@ -144,6 +145,7 @@ test('6. India and Singapore URLs preserve exact regional structure without /sg/
 
   const expectedSg = [
     'https://beeshubfarmland.com/sg',
+    'https://beeshubfarmland.com/sg/our-story',
     'https://beeshubfarmland.com/sg/about',
     'https://beeshubfarmland.com/sg/contact',
     'https://beeshubfarmland.com/sg/shipping-policy',
@@ -229,7 +231,7 @@ test('10. Database connection failure gracefully returns valid static sitemap en
   assert.equal(xml.includes('<lastmod>'), false, 'Fallback XML must not fabricate <lastmod>');
 
   const locs = extractLocs(xml);
-  assert.equal(locs.length, 19);
+  assert.equal(locs.length, 21);
   assert.ok(locs.includes('https://beeshubfarmland.com'));
   assert.ok(locs.includes('https://beeshubfarmland.com/sg'));
   assert.ok(locs.includes('https://beeshubfarmland.com/private-label'));
